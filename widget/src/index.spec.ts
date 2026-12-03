@@ -1499,6 +1499,54 @@ describe('ErghiWidget', () => {
     });
   });
 
+  describe('Product cards', () => {
+    const rawCards = [
+      { id: 'p1', title: 'Ring', price: 100, compareAtPrice: 150, currency: 'EGP', inStock: true,
+        imageUrl: 'https://cdn.shopify.com/a.jpg', url: 'https://shop.example.com/p/ring',
+        variantId: '123', hasMultipleVariants: false },
+      { id: 'p2', title: 'Bad host image', price: 5, currency: 'EGP', inStock: false,
+        imageUrl: 'https://evil.example.net/a.jpg', url: 'https://shop.example.com/p/b',
+        variantId: '124', hasMultipleVariants: false },
+      { id: 'p3', title: 'Script link', price: 5, currency: 'EGP', inStock: true,
+        url: 'javascript:alert(1)', variantId: '125', hasMultipleVariants: false },
+    ];
+    const cards = () => Array.from(getShadowRoot()?.querySelectorAll('.product-card') ?? []);
+
+    it('renders cards from conversation history, dropping malformed ones and foreign images', async () => {
+      (widget as any).conversationId = 'conv-123';
+      (global.fetch as jest.Mock).mockResolvedValueOnce({
+        ok: true,
+        json: async () => ([{ Id: 'h1', Sender: 'bot', Content: 'Here', CreatedAt: '2026-01-01T00:00:00Z', Products: rawCards }]),
+      });
+      await (widget as any).loadMessageHistory();
+      expect(cards()).toHaveLength(2);
+      expect(getShadowRoot()?.querySelectorAll('.product-img')).toHaveLength(1);
+      expect(getShadowRoot()?.querySelector('.product-badge')?.textContent).toBe('Out of stock');
+    });
+
+    it('renders cards on a live bot message but not on an agent message', () => {
+      const { normalizeProducts } = jest.requireActual('./products');
+      (widget as any).handleInboundMessage({ id: 'a1', content: 'Hi', sender: 'agent', products: normalizeProducts(rawCards) });
+      expect(cards()).toHaveLength(0);
+      (widget as any).handleInboundMessage({ id: 'b1', content: 'Hi', sender: 'bot', products: normalizeProducts(rawCards) });
+      expect(cards()).toHaveLength(2);
+    });
+
+    it('mirrors to RTL with Arabic labels', async () => {
+      localStorage.setItem('erghi:locale', 'ar');
+      const arWidget = new ErghiWidget(mockConfig);
+      await flushPromises();
+      const { normalizeProducts } = jest.requireActual('./products');
+      (arWidget as any).handleInboundMessage({ id: 'b1', content: 'Hi', sender: 'bot', products: normalizeProducts(rawCards) });
+      const shadow = (arWidget as any).shadow as ShadowRoot;
+      expect(shadow.querySelector('.root')?.getAttribute('dir')).toBe('rtl');
+      expect(shadow.querySelector('.root[dir="rtl"] .msg-products')).not.toBeNull();
+      expect(shadow.querySelector('.product-cart')?.textContent).toBe('أضف إلى السلة');
+      expect(shadow.querySelector('.msg-products')?.getAttribute('aria-label')).toBe('المنتجات');
+      arWidget.destroy();
+    });
+  });
+
   describe('Localization & RTL', () => {
     it('should default to LTR for English locale', () => {
       const root = getShadowRoot()?.querySelector('.root');

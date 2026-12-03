@@ -300,6 +300,76 @@ export function buildStyles(look: WidgetLook): string {
     .msg-action-btn:focus-visible { outline: 2px solid var(--cf-accent); outline-offset: 2px; }
     .msg-action-btn:disabled { cursor: default; opacity: 0.5; }
     .msg-action-btn.chosen { opacity: 1; background: var(--cf-raised); font-weight: 600; }
+    .msg-products {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      scroll-snap-type: x proximity;
+      overscroll-behavior-x: contain;
+    }
+    .msg-products:focus-visible { outline: 2px solid var(--cf-accent); outline-offset: 2px; }
+    .product-card {
+      flex: 0 0 150px;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 8px;
+      border: 1px solid var(--cf-border);
+      border-radius: 12px;
+      background: var(--cf-surface);
+      color: var(--cf-text);
+      scroll-snap-align: start;
+    }
+    .product-img {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      object-fit: cover;
+      border-radius: 8px;
+      background: var(--cf-raised);
+    }
+    .product-title {
+      font-size: 13px;
+      line-height: 1.3;
+      font-weight: 600;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      overflow-wrap: anywhere;
+    }
+    .product-prices { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; font-size: 13px; }
+    .product-price { font-weight: 600; }
+    .product-compare { color: var(--cf-text-muted); font-size: 12px; text-decoration: line-through; }
+    .product-badge {
+      align-self: flex-start;
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--cf-raised);
+      color: var(--cf-text-muted);
+    }
+    .product-buttons { display: flex; flex-direction: column; gap: 6px; margin-block-start: auto; }
+    .product-btn {
+      font: inherit;
+      font-size: 12px;
+      line-height: 1.3;
+      padding: 6px 8px;
+      text-align: center;
+      text-decoration: none;
+      border-radius: 8px;
+      border: 1px solid var(--cf-accent);
+      background: transparent;
+      color: var(--cf-accent);
+      cursor: pointer;
+    }
+    .product-btn.primary { background: var(--cf-accent); color: var(--cf-surface); }
+    .product-btn:hover:not(:disabled) { filter: brightness(0.95); }
+    .product-btn:focus-visible { outline: 2px solid var(--cf-accent); outline-offset: 2px; }
+    .product-btn:disabled { cursor: default; opacity: 0.5; }
+    .product-btn[data-state="added"] { background: var(--cf-raised); color: var(--cf-text); border-color: var(--cf-border); }
     .msg-feedback {
       display: flex;
       gap: 4px;

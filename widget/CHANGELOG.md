@@ -1,3 +1,14 @@
+## Unreleased
+
+- Added: Shopify product cards. A bot reply can carry `products`; the widget renders them as a
+  scrollable card row (image, title, price in the widget locale and the card's currency, compare-at
+  price, out-of-stock badge, View and Add to cart) from both the live `MessageReceived` payload and
+  the message history. Add to cart posts to `/cart/add.js` and fires `cart:refresh` only on the
+  store itself; elsewhere, on failure, and for multi-variant products ("Choose options") it opens
+  the product page. Images only from `cdn.shopify.com` or the store's host, links https only,
+  malformed cards dropped. Labels in EN/AR/ES/FR/DE/NL, mirrored in RTL. Additive: replies without
+  `products` render as before, so this is a minor bump when released (not bumped here).
+
 ## 1.6.2 (2026-11-27)
 
 - Fixed: when an agent reopens a conversation the visitor saw end, the visitor's next message (or
