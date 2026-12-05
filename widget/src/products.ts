@@ -115,8 +115,12 @@ export function cartDecision(card: ProductCard, env: CartEnv): CartDecision {
   if (!card.inStock) return 'disabled';
   if (card.hasMultipleVariants) return 'choose';
   const onStore = typeof env.shop === 'string' && env.shop !== '';
-  const sameHost = new URL(card.url).host === env.host;
-  return onStore && sameHost && Number.isSafeInteger(Number(card.variantId)) ? 'add' : 'open';
+  const cardHost = new URL(card.url).host;
+  // `Shopify.shop` is always the store's *.myshopify.com domain, also on a custom domain. A card
+  // whose URL uses that domain (a product with no online-store URL yet, or a theme preview host)
+  // still belongs to this store, and /cart/add.js on the current host adds to this store's cart.
+  const thisStore = cardHost === env.host || (onStore && cardHost === String(env.shop).toLowerCase());
+  return onStore && thisStore && Number.isSafeInteger(Number(card.variantId)) ? 'add' : 'open';
 }
 
 /** Price in the visitor's locale and the card's currency; a plain fallback if the runtime

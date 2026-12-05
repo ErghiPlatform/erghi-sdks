@@ -96,6 +96,18 @@ describe('cartDecision', () => {
     expect(cartDecision(card(), { ...env, host: 'shop.example.com:8080' })).toBe('open');
   });
 
+  it("adds a card on the store's myshopify domain from a custom-domain or preview page", () => {
+    const myshopifyCard = card({ url: 'https://shop.myshopify.com/products/ring' });
+    expect(cartDecision(myshopifyCard, env)).toBe('add');
+    expect(cartDecision(myshopifyCard, { ...env, host: '127.0.0.1:9293' })).toBe('add');
+  });
+
+  it("opens a card on another store's myshopify domain", () => {
+    const otherShop = card({ url: 'https://other.myshopify.com/products/ring' });
+    expect(cartDecision(otherShop, env)).toBe('open');
+    expect(cartDecision(otherShop, { ...env, shop: undefined, host: 'other.myshopify.com' })).toBe('open');
+  });
+
   it('asks to choose options when there are several variants', () => {
     expect(cartDecision(card({ hasMultipleVariants: true }), env)).toBe('choose');
     expect(cartDecision(card({ hasMultipleVariants: true }), { ...env, shop: undefined })).toBe('choose');

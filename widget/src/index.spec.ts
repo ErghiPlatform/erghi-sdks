@@ -88,6 +88,21 @@ describe('ErghiWidget', () => {
       expect(chatWindow).toBeTruthy();
     });
 
+    it('stays visible on pages that hide empty divs (Shopify Dawn: div:empty { display: none })', () => {
+      const pageStyle = document.createElement('style');
+      pageStyle.textContent = 'div:empty { display: none !important; }';
+      document.head.appendChild(pageStyle);
+      try {
+        const host = document.getElementById('erghi-widget-root')!;
+        expect(host.matches(':empty')).toBe(true);
+        expect(host.style.getPropertyValue('display')).toBe('block');
+        expect(host.style.getPropertyPriority('display')).toBe('important');
+        expect(getComputedStyle(host).display).toBe('block');
+      } finally {
+        pageStyle.remove();
+      }
+    });
+
     it('should apply custom primary color', async () => {
       const customWidget = new ErghiWidget({
         ...mockConfig,

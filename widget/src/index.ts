@@ -734,6 +734,10 @@ export default class ErghiWidget {
 
     this.host = document.createElement('div');
     this.host.id = 'erghi-widget-root';
+    // The host has no light-DOM children, so it matches `div:empty`. Shopify's Dawn theme (and
+    // every theme built on it) ships `div:empty { display: none }`, which hid the whole widget.
+    // An inline !important declaration beats any page stylesheet rule, important or not.
+    this.host.style.setProperty('display', 'block', 'important');
     this.shadow = this.host.attachShadow({ mode: 'open' });
 
     const style = document.createElement('style');
