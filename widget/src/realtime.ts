@@ -1,5 +1,6 @@
 import * as signalR from '@microsoft/signalr';
 import { ChatAction, normalizeActions } from './actions';
+import { normalizeProducts, ProductCard } from './products';
 
 export type RealtimeMessageSource = {
   url: string | null;
@@ -15,6 +16,8 @@ export type RealtimeMessage = {
   sources?: RealtimeMessageSource[];
   /** Buttons under an AI reply, already checked by the server. */
   actions?: ChatAction[];
+  /** Shopify product cards under an AI reply, already re-checked. */
+  products?: ProductCard[];
   /** "campaign" for a proactive widget message the server stored. */
   source?: string | null;
 };
@@ -195,6 +198,7 @@ function normalizeMessage(raw: Record<string, unknown>): RealtimeMessage | null 
     isAI: Boolean(raw['isAI'] ?? raw['IsAI'] ?? false),
     sources: normalizeSources(raw['sources'] ?? raw['Sources']),
     actions: normalizeActions(raw['actions'] ?? raw['Actions']),
+    products: normalizeProducts(raw['products'] ?? raw['Products']),
     source: typeof (raw['source'] ?? raw['Source']) === 'string' ? String(raw['source'] ?? raw['Source']) : null,
   };
 }

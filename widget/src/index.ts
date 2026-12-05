@@ -3,8 +3,10 @@ import { DARK_SURFACE, LIGHT_SURFACE, normalizeHex, readableAccent } from './col
 import { ConversationRealtimeClient } from './realtime';
 import { renderLinkedText, renderMarkdown } from './markdown';
 import { ChatAction, isOpenableUrl, normalizeActions } from './actions';
+import { buildProductRow, normalizeProducts, ProductCard } from './products';
 
 export type { ChatAction, ChatActionKind } from './actions';
+export type { ProductCard } from './products';
 import { playMessageNotification } from './notification';
 import { markCampaignSeen, parseCampaigns, pickCampaign, PublicCampaign, readSeenCampaigns } from './campaigns';
 import { bundledTranslations, interpolate, isRtlLocale, WidgetDirection } from './locale';
@@ -104,6 +106,8 @@ interface Message {
   /** "voice" when the visitor sent it as a voice note; "campaign" for a proactive message. */
   source?: string | null;
   actions?: ChatAction[];
+  /** Shopify product cards under an AI reply, already re-checked by normalizeProducts. */
+  products?: ProductCard[];
 }
 
 export default class ErghiWidget {
@@ -730,6 +734,10 @@ export default class ErghiWidget {
 
     this.host = document.createElement('div');
     this.host.id = 'erghi-widget-root';
+    // The host has no light-DOM children, so it matches `div:empty`. Shopify's Dawn theme (and
+    // every theme built on it) ships `div:empty { display: none }`, which hid the whole widget.
+    // An inline !important declaration beats any page stylesheet rule, important or not.
+    this.host.style.setProperty('display', 'block', 'important');
     this.shadow = this.host.attachShadow({ mode: 'open' });
 
     const style = document.createElement('style');
@@ -1684,7 +1692,7 @@ export default class ErghiWidget {
 
   private handleInboundMessage(msg: {
     id: string; content: string; sender: string; sources?: MessageSource[]; actions?: ChatAction[];
-    source?: string | null;
+    products?: ProductCard[]; source?: string | null;
   }): void {
     const sender = msg.sender.toLowerCase();
     // The server's copy of the campaign message already on screen: adopt its id, don't repeat it.
@@ -1719,6 +1727,7 @@ export default class ErghiWidget {
     this.clearDrafts();
     this.appendMessageEl({
       id: msg.id, content: msg.content, sender: msg.sender, sources: msg.sources, actions: msg.actions,
+      products: msg.products,
     });
     this.awaitingReply = false;
     this.clearReplyTimeout();
@@ -1745,8 +1754,9 @@ export default class ErghiWidget {
         const content = m.content ?? (m as Message & { Content?: string }).Content ?? '';
         if (id && !this.knownMessageIds.has(id) && sender !== 'visitor' && sender !== 'user') {
           const actions = normalizeActions(m.actions ?? (m as Message & { Actions?: unknown }).Actions);
+          const products = normalizeProducts(m.products ?? (m as Message & { Products?: unknown }).Products);
           const source = m.source ?? (m as Message & { Source?: string | null }).Source ?? null;
-          this.handleInboundMessage({ id, content, sender, actions, source });
+          this.handleInboundMessage({ id, content, sender, actions, products, source });
         }
       });
     } catch {
@@ -1999,6 +2009,15 @@ export default class ErghiWidget {
 
     if (msg.sources && msg.sources.length > 0) {
       el.appendChild(this.buildSourcesEl(msg.sources));
+    }
+
+    if (role === 'bot' && msg.products && msg.products.length > 0) {
+      el.appendChild(buildProductRow(msg.products, {
+        tr: (k, f) => this.tr(k, f),
+        trf: (k, f, p) => this.trf(k, f, p),
+        locale: this.locale,
+        open: (url) => { window.open(url, '_blank', 'noopener,noreferrer'); },
+      }));
     }
 
     if (role === 'bot' && msg.actions && msg.actions.length > 0) {
@@ -2310,8 +2329,9 @@ export default class ErghiWidget {
         const source = m.source ?? (m as Message & { Source?: string | null }).Source ?? null;
         if (!id || !content) continue;
         const actions = normalizeActions(m.actions ?? (m as Message & { Actions?: unknown }).Actions);
+        const products = normalizeProducts(m.products ?? (m as Message & { Products?: unknown }).Products);
         this.knownMessageIds.add(id);
-        this.appendMessageEl({ id, content, sender, source, actions });
+        this.appendMessageEl({ id, content, sender, source, actions, products });
       }
       if (sorted.length === 0) this.addSystemMessage(this.greetingText());
       this.scrollMessages(true);
