@@ -1,4 +1,4 @@
-## Unreleased
+## 1.7.0 (2026-12-05)
 
 - Added: Shopify product cards. A bot reply can carry `products`; the widget renders them as a
   scrollable card row (image, title, price in the widget locale and the card's currency, compare-at
@@ -7,7 +7,7 @@
   store itself; elsewhere, on failure, and for multi-variant products ("Choose options") it opens
   the product page. Images only from `cdn.shopify.com` or the store's host, links https only,
   malformed cards dropped. Labels in EN/AR/ES/FR/DE/NL, mirrored in RTL. Additive: replies without
-  `products` render as before, so this is a minor bump when released (not bumped here).
+  `products` render as before.
 - Fixed: the widget was invisible on pages whose CSS hides empty divs (Shopify's Dawn theme and
   every theme built on it ship `div:empty { display: none }`). The host element now sets
   `display: block !important` inline.
