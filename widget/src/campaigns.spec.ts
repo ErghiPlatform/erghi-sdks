@@ -141,6 +141,20 @@ describe('widget campaigns', () => {
     expect(conversationPosts()).toHaveLength(0);
   });
 
+  // QA sweep 2026-12-04 #20: the default greeting and the campaign message both greeted the visitor.
+  it('replaces the default greeting instead of greeting twice', async () => {
+    serve([campaign()]);
+    await mount();
+    expect(shadow().querySelectorAll('.msg.system')).toHaveLength(0);
+    expect(campaignEls()).toHaveLength(1);
+  });
+
+  it('keeps the default greeting when no campaign is shown', async () => {
+    serve([]);
+    await mount();
+    expect(shadow().querySelectorAll('.msg.system')).toHaveLength(1);
+  });
+
   it('is the business speaking: no AI label and no rating buttons', async () => {
     serve([campaign()]);
     await mount();

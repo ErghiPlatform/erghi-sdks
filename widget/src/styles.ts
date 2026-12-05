@@ -246,6 +246,9 @@ export function buildStyles(look: WidgetLook): string {
       margin-bottom: 4px;
     }
     .msg-text { white-space: pre-wrap; }
+    /* Each line takes its own direction from its first letter, so an English line inside an
+       Arabic reply reads "Have a great day!", not "!Have a great day". */
+    .msg-text, .msg-text > div, .msg-text li { unicode-bidi: plaintext; }
     .msg-text ul, .msg-text ol { margin: 4px 0; padding-inline-start: 22px; white-space: normal; }
     .msg-text li { margin: 2px 0; }
     .msg-text .md-gap { height: .5em; }
