@@ -5,8 +5,8 @@ import type * as Preset from '@docusaurus/preset-classic';
 // This runs in Node.js - Don't use client-side code here (browser APIs, JSX...)
 
 const config: Config = {
-  title: 'Erghi SDK Documentation',
-  tagline: 'Add Erghi\'s AI customer-support chat to your web, mobile and server apps',
+  title: 'Erghi Docs',
+  tagline: 'Set up and run Erghi, the AI customer-support platform, and build on its API',
   favicon: 'img/favicon.ico',
 
   // Future flags, see https://docusaurus.io/docs/api/docusaurus-config#future
@@ -93,7 +93,8 @@ const config: Config = {
           title: 'Docs',
           items: [
             {label: 'Getting Started', to: '/docs/intro'},
-            {label: 'User Guide', to: '/docs/USER_GUIDE'},
+            {label: 'Quick start', to: '/docs/USER_GUIDE'},
+            {label: 'SDKs', to: '/docs/developers/sdks'},
             {label: 'API Reference', to: '/docs/API_REFERENCE'},
           ],
         },
@@ -110,6 +111,7 @@ const config: Config = {
           title: 'More',
           items: [
             {label: 'erghi.ai', href: 'https://erghi.ai'},
+            {label: 'Contact us', href: 'mailto:hello@erghi.ai'},
             {label: 'GitHub Issues', href: 'https://github.com/ErghiPlatform/erghi-sdks/issues'},
           ],
         },

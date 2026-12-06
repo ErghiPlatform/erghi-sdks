@@ -1,27 +1,41 @@
 ---
 sidebar_position: 1
+title: Introduction
+description: What Erghi is, what you can do with it, and where to start in these docs.
 ---
 
-# Introduction
+# Welcome to Erghi
 
-Welcome to the **Erghi SDK Documentation**.
+Erghi is an AI customer-support platform. An AI assistant answers your customers from your own
+knowledge base and your own systems, in their language, on your website and the channels they
+already use. When it can't help, or the customer asks for a person, the conversation goes to your
+team in a shared inbox.
 
-Erghi provides a suite of SDKs that allow you to integrate real-time chat, AI assistants, and customer support directly into your applications. We offer official SDKs for the following platforms:
+Sign in at [app.erghi.ai](https://app.erghi.ai). New here? Follow the [Quick start](./USER_GUIDE.md)
+to go from sign-up to your first live conversation.
 
-- **JavaScript/TypeScript** — [published on npm](https://www.npmjs.com/package/@erghi-ai/sdk)
-- **React** — [published on npm](https://www.npmjs.com/package/@erghi-ai/react)
-- **Angular** — [published on npm](https://www.npmjs.com/package/@erghi-ai/angular)
-- **Python** — [published on PyPI](https://pypi.org/project/erghi-sdk/)
-- **.NET (C#)** — [published on NuGet](https://www.nuget.org/packages/Erghi.SDK)
-- **Flutter** — [published on pub.dev](https://pub.dev/packages/erghi_sdk)
-- **Swift** — [published via Swift Package Manager](https://github.com/ErghiPlatform/erghi-sdk-swift)
-- **Web Widget** — a plain `<script>` embed, no package install needed — see the [User Guide](./USER_GUIDE.md#embedding-the-chat-widget)
+## What you can do
 
-New here? Start with the [**User Guide**](./USER_GUIDE.md) for the full sign-up-to-live-widget walkthrough before diving into a specific SDK.
+| | |
+|---|---|
+| [**AI assistant and knowledge**](./product/ai-assistant.md) | Teach the assistant from your website, files and FAQs, set its persona and instructions, decide when it hands over to a person, and test it in the playground. |
+| [**Chat widget**](./product/widgets.md) | Add a chat to your website with one script tag, style it, recognise signed-in customers and start proactive campaigns. |
+| [**Channels**](./product/channels.md) | Answer WhatsApp, email, Telegram, Facebook Messenger and Instagram, and Facebook and Instagram comments, in the same inbox. Install the Erghi app for Shopify. |
+| [**Inbox and teamwork**](./product/inbox.md) | Work conversations together: assignment and routing, labels, saved replies, macros, automations, teams, business hours and SLAs. |
+| [**Reports and insights**](./product/reports.md) | Response times, satisfaction surveys, agent activity, and what customers ask about and how they feel. |
+| [**API integrations and webhooks**](./product/integrations.md) | Let the assistant look things up and act in your own systems, safely, and send Erghi's events to your server. |
+| [**Team, roles and security**](./product/team-and-security.md) | Invite your team, set roles and permissions, single sign-on, two-factor authentication, the audit log and data retention. |
+| [**Billing and plans**](./product/billing.md) | What each plan includes, trials, seats, AI reply packs and how to change or cancel. |
 
-Prefer to let an AI assistant do the setup? The [**Erghi MCP server**](./guides/MCP_SERVER.md) connects Claude, Cursor or any MCP client to your workspace with an API key and works through the dashboard checklist for you.
+## For developers
 
-## Key Features
-- **Real-time Messaging**: Powered by SignalR under the hood, but abstracted into easy-to-use event streams in every language.
-- **AI Integration**: Chat directly with your Erghi AI agent.
-- **API keys**: Connect backend systems and AI assistants to Erghi with scoped [client credentials](./guides/CLIENT_CREDENTIALS_INTEGRATION.md), no user login needed.
+- [**SDKs**](./developers/sdks.md) for JavaScript, React, Angular, Python, .NET, Flutter and Swift.
+- [**API keys**](./guides/CLIENT_CREDENTIALS_INTEGRATION.md) to connect your backend to Erghi without
+  a user login.
+- [**API reference**](./API_REFERENCE.md) for the endpoints, real-time events and errors.
+- [**MCP server**](./guides/MCP_SERVER.md) to let Claude, Cursor or another AI assistant set up and
+  run your workspace for you.
+
+## Need help?
+
+Use the chat on [erghi.ai](https://erghi.ai), or email [hello@erghi.ai](mailto:hello@erghi.ai).

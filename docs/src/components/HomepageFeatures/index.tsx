@@ -11,29 +11,32 @@ type FeatureItem = {
 
 const FeatureList: FeatureItem[] = [
   {
-    title: 'Cross-Platform SDKs',
+    title: 'AI that knows your business',
     Svg: require('@site/static/img/feature-sdks.svg').default,
     description: (
       <>
-        We provide native SDKs for JavaScript, React, Angular, Python, .NET, Flutter, and Swift.
+        Teach the assistant from your website, files and FAQs, and let it look things up in your own
+        systems, safely.
       </>
     ),
   },
   {
-    title: 'Real-Time Messaging',
+    title: 'Every channel, one inbox',
     Svg: require('@site/static/img/feature-messaging.svg').default,
     description: (
       <>
-        Build real-time chat interfaces instantly without managing WebSockets or retry logic.
+        Your website chat, WhatsApp, email, Telegram, Facebook and Instagram, worked by your team in one
+        shared inbox.
       </>
     ),
   },
   {
-    title: 'AI Native',
+    title: 'Built to build on',
     Svg: require('@site/static/img/feature-ai.svg').default,
     description: (
       <>
-        Seamlessly hook into Erghi's AI assistants to automate customer support interactions.
+        SDKs for JavaScript, React, Angular, Python, .NET, Flutter and Swift, a REST API, webhooks and an
+        MCP server.
       </>
     ),
   },

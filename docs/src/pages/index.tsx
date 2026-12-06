@@ -21,7 +21,7 @@ function HomepageHeader() {
           <Link
             className="button button--secondary button--lg"
             to="/docs/intro">
-            Get Started with Erghi SDKs
+            Get started
           </Link>
         </div>
       </div>
@@ -34,7 +34,7 @@ export default function Home(): ReactNode {
   return (
     <Layout
       title={siteConfig.title}
-      description="Guides and API references for the Erghi SDKs: JavaScript, React, Angular, Python, .NET, Flutter, Swift and the web widget.">
+      description="How to set up and run Erghi: the AI assistant, chat widget, channels, inbox, reports, integrations, billing, and the SDKs and API.">
       <HomepageHeader />
       <main>
         <HomepageFeatures />

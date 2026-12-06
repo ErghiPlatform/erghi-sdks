@@ -73,7 +73,10 @@ await erghi.contacts.block(page.items[0].id);
 import os
 from erghi import ErghiClient
 
-client = ErghiClient(api_url="https://api.erghi.ai", api_key=os.environ["ERGHI_API_KEY"])
+client = ErghiClient(
+    api_url="https://api.erghi.ai",
+    access_token=os.environ["ERGHI_ACCESS_TOKEN"],
+)
 
 labels = await client.inbox.list_labels()
 vip = await client.inbox.create_label("VIP", color="#d97706")
@@ -92,7 +95,11 @@ await client.contacts.block(page.items[0].id)
 ```csharp
 using Erghi.SDK;
 
-var client = new ErghiClient(new ErghiConfig { ApiUrl = "https://api.erghi.ai", ApiKey = Environment.GetEnvironmentVariable("ERGHI_API_KEY") });
+var client = new ErghiClient(new ErghiConfig
+{
+    ApiUrl = "https://api.erghi.ai",
+    AccessToken = Environment.GetEnvironmentVariable("ERGHI_ACCESS_TOKEN"),
+});
 
 var labels = await client.Inbox.ListLabelsAsync();
 var vip = await client.Inbox.CreateLabelAsync("VIP", "#d97706");
@@ -110,8 +117,9 @@ await client.Contacts.BlockAsync(page.Items[0].Id);
 
 ```dart
 final erghi = ErghiClient(
-  config: ErghiConfig(apiUrl: 'https://api.erghi.ai', apiKey: apiKey),
+  config: ErghiConfig(apiUrl: 'https://api.erghi.ai'),
 );
+erghi.auth.setTokens(accessToken: accessToken);
 
 final labels = await erghi.inbox.listLabels();
 final vip = await erghi.inbox.createLabel('VIP', color: '#d97706');
@@ -129,8 +137,9 @@ await erghi.contacts.block(page.items.first.id);
 
 ```swift
 let erghi = ErghiClient(
-    config: ErghiConfig(apiURL: URL(string: "https://api.erghi.ai")!, apiKey: apiKey)
+    config: ErghiConfig(apiURL: URL(string: "https://api.erghi.ai")!)
 )
+erghi.auth.setTokens(accessToken: accessToken, refreshToken: nil)
 
 let labels = try await erghi.inbox.listLabels()
 let vip = try await erghi.inbox.createLabel(name: "VIP", color: "#d97706")
