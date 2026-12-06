@@ -18,6 +18,13 @@ npm install @erghi-ai/react @erghi-ai/sdk
 
 ## Quick Start
 
+`config` is passed to the [`@erghi-ai/sdk`](../javascript) client. Always set `apiUrl` and
+`wsUrl` to `https://api.erghi.ai`; both default to a local development server.
+
+This package runs in the browser, so it signs in as a teammate: pass an access token you already
+have, or leave it out and let the user sign in with `login()`. Never put an API key's client secret
+in a browser app. (The `apiKey` option is not used for authentication.)
+
 ```tsx
 import { ErghiProvider, useAuth, useChat } from '@erghi-ai/react';
 
@@ -26,7 +33,8 @@ function App() {
     <ErghiProvider
       config={{
         apiUrl: 'https://api.erghi.ai',
-        apiKey: 'your-api-key',
+        wsUrl: 'https://api.erghi.ai',
+        accessToken, // optional: a teammate access token you already have
       }}
     >
       <YourApp />
