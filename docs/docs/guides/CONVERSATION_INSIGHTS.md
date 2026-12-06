@@ -10,10 +10,8 @@ about, how do they feel, and did the AI solve it. For each finished conversation
 short record, and the [Insights API](../API_REFERENCE.md#insights) lets you read the records, the
 totals and a CSV export.
 
-> **Status.** The API is live. The classifier that writes the records is **off by default** and is
-> switched on by Erghi for a deployment (the `CONVERSATION_INSIGHTS_ENABLED` deploy setting), not by
-> you in the admin app. Until it is on, the API answers normally but returns zero conversations. What
-> you can read depends on your plan: see [Plans](#plans).
+What you can read depends on your plan: see [Plans](#plans). You can also see the same data in
+the admin app under **Insights**.
 
 ## What is recorded
 
@@ -34,7 +32,7 @@ minutes.
 | `stale` | `true` when the conversation was reopened after the record was written |
 
 Classification is language-agnostic: the visitor can write in any language or dialect, in Latin
-letters for a non-Latin language, or mix languages. Erghi uses no keyword lists per language. The
+letters for a non-Latin language, or mix languages. The
 `topic` and `summary` are written in the visitor's language, so a workspace with Arabic and English
 visitors gets labels in both; group by `category` for a single-language view.
 
@@ -44,8 +42,7 @@ is nothing to rate.
 
 ## How it works
 
-1. A background sweep runs about every 2 minutes, but only when the feature is enabled for the
-   deployment, and only for workspaces on a **paid plan** (Starter, Growth or Enterprise, including a
+1. Erghi checks for finished conversations every few minutes, only for workspaces on a **paid plan** (Starter, Growth or Enterprise, including a
    trial of a paid plan) whose subscription is not suspended or cancelled. Free workspaces are never
    classified, and a plan change takes effect on the next sweep. It picks conversations that are resolved or closed, have been quiet for 5 minutes,
    were last active in the past 14 days and have no record yet (or were reopened and closed again).
@@ -57,9 +54,8 @@ is nothing to rate.
 3. The model sees the conversation summary and up to the 50 most recent messages and returns the
    fields above. A conversation with no visitor message needs no model call and is recorded as
    `SpamOrEmpty`.
-4. Each classification is a model call on the `classify` model tier, which is `gpt-oss-120b` on the
-   default providers (Groq `openai/gpt-oss-120b`, Bedrock `openai.gpt-oss-120b-1:0`). It counts toward the workspace's
-   monthly AI spend cap like any other call. At the cap, classification pauses and resumes after
+4. Each classification is one AI model call. It counts toward the workspace's
+   monthly AI usage cap like any other call. At the cap, classification pauses and resumes after
    the cap resets.
 
 A failed classification is retried after an hour. A reopened conversation keeps its old record,
