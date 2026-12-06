@@ -42,8 +42,6 @@ const config: Config = {
       {
         docs: {
           sidebarPath: './sidebars.ts',
-          editUrl:
-            'https://github.com/ErghiPlatform/erghi-sdks/tree/main/docs/',
         },
         // No blog content exists (2026-08-31 audit) -- the scaffolded blog/ dir
         // and every nav/footer link to /blog were dead ends for a real visitor.

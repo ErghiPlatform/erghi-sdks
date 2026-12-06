@@ -10,7 +10,7 @@ Erghi provides a suite of SDKs that allow you to integrate real-time chat, AI as
 
 - **JavaScript/TypeScript** — [published on npm](https://www.npmjs.com/package/@erghi-ai/sdk)
 - **React** — [published on npm](https://www.npmjs.com/package/@erghi-ai/react)
-- **Angular** — source available, not yet published to npm
+- **Angular** — [published on npm](https://www.npmjs.com/package/@erghi-ai/angular)
 - **Python** — [published on PyPI](https://pypi.org/project/erghi-sdk/)
 - **.NET (C#)** — [published on NuGet](https://www.nuget.org/packages/Erghi.SDK)
 - **Flutter** — [published on pub.dev](https://pub.dev/packages/erghi_sdk)
@@ -24,5 +24,4 @@ Prefer to let an AI assistant do the setup? The [**Erghi MCP server**](./guides/
 ## Key Features
 - **Real-time Messaging**: Powered by SignalR under the hood, but abstracted into easy-to-use event streams in every language.
 - **AI Integration**: Chat directly with your Erghi AI agent.
-- **Multi-Tenant Support**: Manage isolated environments securely using `X-Workspace-Id` and `X-Account-Id`.
 - **API keys**: Connect backend systems and AI assistants to Erghi with scoped [client credentials](./guides/CLIENT_CREDENTIALS_INTEGRATION.md), no user login needed.

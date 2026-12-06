@@ -10,8 +10,6 @@ import TabItem from '@theme/TabItem';
 
 > **Erghi** — Embed AI-powered live chat into your product and manage every conversation in real time.
 
-This guide describes the live product, not an aspirational roadmap. It was first verified 2026-08-31; the base URLs, sign-up path, checkout provider, plan limits, SDK publication status and identity-token rules were re-checked against the platform code on 2026-11-09. Where something isn't available yet, it's called out explicitly rather than glossed over.
-
 ## Table of Contents
 
 - [What Is Erghi?](#what-is-erghi)
@@ -19,7 +17,7 @@ This guide describes the live product, not an aspirational roadmap. It was first
 - [Getting Started — From Sign-Up to a Live Widget](#getting-started--from-sign-up-to-a-live-widget)
 - [Admin Portal Reference](#admin-portal-reference)
 - [Embedding the Chat Widget](#embedding-the-chat-widget)
-- [Getting Started — End Users](#getting-started--end-users)
+- [What Your Visitors See](#what-your-visitors-see)
 - [Billing & Plans](#billing--plans)
 - [SDK Quick-Start](#sdk-quick-start)
 - [FAQ](#faq)
@@ -28,7 +26,7 @@ This guide describes the live product, not an aspirational roadmap. It was first
 
 ## What Is Erghi?
 
-Erghi is a multi-tenant B2B live-chat SaaS platform. It lets your business:
+Erghi is an AI customer-support chat for your website and messaging channels. It lets your business:
 
 - Embed a fully customisable chat widget into any web page
 - Route visitor conversations to human agents or an AI assistant
@@ -59,7 +57,7 @@ This is the real, current flow — four steps, no step skipped or renamed from w
 
 ### 1. Create your workspace
 
-Go to the registration page at [app.erghi.ai/register](https://app.erghi.ai/register) (the plan cards on [erghi.ai](https://erghi.ai) link there; the other buttons on the marketing site go to a contact form, so sign-up is by app URL). You'll provide:
+Go to [app.erghi.ai/register](https://app.erghi.ai/register) (every sign-up button on [erghi.ai](https://erghi.ai) leads there). You'll provide:
 
 - Workspace name
 - Your work email
@@ -194,20 +192,9 @@ If you're building a custom chat UI instead of using the pre-built widget bubble
 
 ---
 
-## Getting Started — End Users
+## What Your Visitors See
 
-Visitors reach Erghi two ways:
-
-1. **The embedded widget** on your website — no account needed
-2. **The Erghi user portal** — for people with an actual account in your workspace
-
-### Using the embedded widget
-
-Click the chat bubble, type a message, press Enter. An AI assistant or a live agent responds. No account required.
-
-### Using the user portal
-
-Navigate to the portal URL your workspace admin gave you, log in, and use the **Chat** page to see conversation history and start new chats.
+Your visitors click the chat bubble on your site, type a message and press Enter. The AI assistant or one of your team replies. Visitors don't need an account.
 
 ---
 
@@ -230,7 +217,7 @@ Beyond a plan's included agent count, extra seats can be added from **Billing �
 
 ### Payment methods
 
-Checkout is handled by **Paddle**. Which payment methods are offered is decided by Paddle's checkout and is not documented here. Stripe is not an active checkout provider (its provider record is hard-disabled in the platform's seeder).
+Checkout is handled by **Paddle**, our payment provider and merchant of record. The payment methods offered depend on your country and are shown on the checkout page.
 
 ### Viewing invoices
 
@@ -295,14 +282,11 @@ function YourChatUI() {
 </TabItem>
 <TabItem value="angular" label="Angular">
 
-🚧 **Not yet published to npm.** Build from source until it is:
-
 ```bash
-git clone https://github.com/ErghiPlatform/erghi-sdks.git
-cd erghi-sdks/angular && npm install && npm run build
+npm install @erghi-ai/angular
 ```
 
-Then provide config via the `ERGHI_CONFIG` injection token (no `NgModule.forRoot`):
+Provide config via the `ERGHI_CONFIG` injection token (no `NgModule.forRoot`):
 
 ```typescript
 // app.config.ts

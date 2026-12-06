@@ -1,21 +1,17 @@
 # Erghi API Reference
 
-> **Gateway Base URL** (production): `https://api.erghi.ai`
-> **Gateway Base URL** (local dev): `http://localhost:5080`  
-> **Conversation API** (direct, dev only): `http://localhost:5002`  
+> **Base URL**: `https://api.erghi.ai`  
 > **Content-Type**: `application/json`
-
-All production API traffic routes through the **Gateway API** (`localhost:5080`), which validates JWTs, enforces rate limits, and proxies requests to downstream services.
 
 ## Authentication
 
-Endpoints marked **Auth Required** need a Bearer JWT token issued by GoTrue or generated via the Client Credentials flow.
+Endpoints marked **Auth Required** need a bearer token: a signed-in teammate's access token, or a token from a workspace [API key](./guides/CLIENT_CREDENTIALS_INTEGRATION.md).
 
 ```http
 Authorization: Bearer <your-jwt-token>
 ```
 
-### User Authentication (GoTrue)
+### User Authentication
 Obtain a token for a user:
 
 ```http
@@ -424,7 +420,7 @@ Admin-level widget creation (same as `POST /api/widgets` with additional fields 
 
 Topic, sentiment and outcome of finished conversations. See [Conversation Insights](./guides/CONVERSATION_INSIGHTS.md) for what the fields mean and how they are produced.
 
-All three endpoints need the workspace permission `view_insights` (Owner and Admin roles) and are scoped to the workspace in the token. A workspace API key can hold it by being created with the `view_insights` scope (the creator must hold it too); a key or token without it gets `403`. Until Erghi enables the classifier for the deployment, they return empty results.
+All three endpoints need the workspace permission `view_insights` (Owner and Admin roles) and are scoped to the workspace in the token. A workspace API key can hold it by being created with the `view_insights` scope (the creator must hold it too); a key or token without it gets `403`. 
 
 **Plan gating.** The workspace's plan decides what is returned (see [Plans](./guides/CONVERSATION_INSIGHTS.md#plans)):
 
@@ -540,7 +536,7 @@ Growth and Enterprise only (Starter gets `403` `plan_upgrade_required`). The sam
 
 ## Inbox and contacts
 
-Labels, private notes, saved replies, contacts and notifications. Full guide, permissions and per-SDK examples: [Inbox and contacts API](./guides/INBOX_AND_CONTACTS.md). The workspace comes from the credential; none of these routes takes a workspace id. Workspace API keys cannot hold these permissions (not grantable), so use a teammate's access token. Items marked **(#256)** need platform PR #256 and answer `404` until it ships.
+Labels, private notes, saved replies, contacts and notifications. Full guide, permissions and per-SDK examples: [Inbox and contacts API](./guides/INBOX_AND_CONTACTS.md). The workspace comes from the credential; none of these routes takes a workspace id. 
 
 | Method and path | Permission | Notes |
 |---|---|---|
@@ -549,17 +545,17 @@ Labels, private notes, saved replies, contacts and notifications. Full guide, pe
 | `PUT` `DELETE` `/api/v1/conversation-labels/{id}` | `manage_inbox_settings` | |
 | `GET` `PUT` `/api/v1/conversations/{id}/labels` | `view_conversations` | `PUT` body `{ labelIds[] }` replaces the set |
 | `POST` `DELETE` `/api/v1/conversations/{id}/labels/{labelId}` | `view_conversations` | Returns the set |
-| `GET` `POST` `/api/v1/conversations/{id}/notes` | `view_conversations` | `mentionedUserIds` **(#256)** |
+| `GET` `POST` `/api/v1/conversations/{id}/notes` | `view_conversations` | `mentionedUserIds` |
 | `PUT` `DELETE` `/api/v1/conversations/{id}/notes/{noteId}` | author (delete: or `manage_inbox_settings`) | 403 `note_not_author` |
 | `GET` `/api/v1/canned-responses?search=` | `view_conversations` | `{ maxResponses, responses[] }` |
 | `POST` `PUT` `DELETE` `/api/v1/canned-responses[/{id}]` | `manage_inbox_settings` | `{ shortCode, content }`; 409 `canned_response_short_code_taken` |
-| `POST` `/api/conversations/{id}/unassign` | `view_conversations` | **(#256)** 409 if resolved or closed |
-| `GET` `/api/v1/contacts` | `view_conversations` | **(#256)** `search`, `blocked`, `page`, `pageSize` (max 100) |
-| `GET` `PATCH` `DELETE` `/api/v1/contacts/{id}` | read / `manage_contacts` | **(#256)** `DELETE` erases the contact and their conversations permanently |
-| `POST` `/api/v1/contacts/{id}/block` `/unblock` | `manage_contacts` | **(#256)** |
-| `GET` `POST` `PUT` `DELETE` `/api/v1/contacts/{id}/notes[/{noteId}]` | `view_conversations` | **(#256)** same author rules as conversation notes |
-| `GET` `/api/v1/notifications`, `/unread-count`; `POST` `/{id}/read`, `/read-all` | signed-in member | **(#256)** per member |
-| `GET` `/api/v1/team/mentionable` | `view_conversations` | **(#256)** |
+| `POST` `/api/conversations/{id}/unassign` | `view_conversations` | 409 if resolved or closed |
+| `GET` `/api/v1/contacts` | `view_conversations` | `search`, `blocked`, `page`, `pageSize` (max 100) |
+| `GET` `PATCH` `DELETE` `/api/v1/contacts/{id}` | read / `manage_contacts` | `DELETE` erases the contact and their conversations permanently |
+| `POST` `/api/v1/contacts/{id}/block` `/unblock` | `manage_contacts` | |
+| `GET` `POST` `PUT` `DELETE` `/api/v1/contacts/{id}/notes[/{noteId}]` | `view_conversations` | same author rules as conversation notes |
+| `GET` `/api/v1/notifications`, `/unread-count`; `POST` `/{id}/read`, `/read-all` | signed-in member | per member |
+| `GET` `/api/v1/team/mentionable` | `view_conversations` | |
 
 ---
 
@@ -669,7 +665,7 @@ Start a checkout for a paid plan, using the platform's configured payment provid
 
 **Response `200 OK`** — `{ "checkoutUrl": "..." }`, the URL to send the user to. In production the Paddle checkout opens in the admin app at `app.erghi.ai/billing/paddle-checkout`.
 
-Do not build against provider-specific checkout endpoints; there aren't any. (The Paymob and Fawry provider records exist but are hard-disabled.)
+
 
 ---
 

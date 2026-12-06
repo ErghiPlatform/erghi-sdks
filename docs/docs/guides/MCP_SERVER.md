@@ -11,7 +11,7 @@ It runs on your machine as a small Docker container and signs in with a **worksp
 
 ## 1. Create an API key
 
-In the admin app, open **Settings → Agent API keys** and choose **Create key**.
+In the admin app, open **Deploy → Agent API keys** and choose **Create key**. API keys are part of the Growth and Enterprise plans.
 
 1. Give the key a name, for example *Claude setup*.
 2. Pick the scopes it needs. For a full setup, choose `configure_ai`, `manage_workspace_identity`, `manage_widgets` and `chat:read`, plus `manage_integrations` if the assistant should call your product's API.
@@ -20,16 +20,22 @@ In the admin app, open **Settings → Agent API keys** and choose **Create key**
 
 | Scope | Lets the assistant |
 |---|---|
-| `chat:read` | Read conversations and messages |
-| `chat:write` | Reply to and resolve conversations |
-| `configure_ai` | Configure the assistant's model and persona, the knowledge base and website crawls, Telegram/Slack/WhatsApp channels and action policies |
-| `manage_workspace_identity` | Set the company name, colours, widget theme and legal/support links |
-| `manage_widgets` | Create, configure and deactivate chat widgets, and get the embed code |
-| `manage_integrations` | Connect your product's APIs from OpenAPI documents, decide which values come from the signed-in user, write instructions for each endpoint, test and switch them on or off. Not their credentials. |
-| `view_audit_logs` | Read the security and configuration audit log |
-| `view_insights` | Read [conversation insights](./CONVERSATION_INSIGHTS.md) (topics, sentiment, outcomes). The creator must hold `view_insights` themselves (Owner and Admin do). Insights are plan-gated: Free workspaces get `403 plan_upgrade_required`. The scope also allows the CSV export on Growth and Enterprise, which includes conversation summaries, so treat the key as sensitive |
+| `chat:read` | Read conversations and messages, their notes and labels, and the inbox's labels, teams, members and shared macros |
+| `chat:write` | Work a conversation the way an agent does: reply, resolve and reopen, private notes, labels, snooze, priority, team, assignment, bulk actions, shared macros and the reply copilot |
+| `contacts:read` | Read contacts. Contact details are personal data, so this is never on by default, and every read is recorded in the audit log |
+| `contacts:write` | Edit a contact's name, email and phone. Blocking and erasing contacts stay with people |
+| `configure_ai` | Assistant model and persona, knowledge base and website crawls, channels, action policies |
+| `manage_workspace_identity` | Company name, colours, widget theme, legal and support links |
+| `manage_widgets` | Create, configure and deactivate widgets and their campaigns, and get the embed code |
+| `manage_integrations` | Connect your APIs from OpenAPI documents, write instructions for each endpoint, test them and switch them on or off. Not their credentials |
+| `manage_inbox_settings` | Labels, saved replies, teams, routing, business hours, SLA policies, automations and the satisfaction survey |
+| `manage_workforce` | Agent status, away reasons, routing skills and profiles |
+| `moderate_social` | Moderate public comments on your Facebook Page and Instagram account |
+| `view_audit_logs` | Read the audit log |
+| `view_insights` | Read [conversation insights](./CONVERSATION_INSIGHTS.md) and reports. Plan-gated, and the CSV export includes conversation summaries, so treat the key as sensitive |
+| `agent:runtime` | Lets your own AI agent answer visitors when you use **Bring your own agent** (Enterprise). Only someone who can configure the AI can grant it |
 
-You can only give a key permissions you have yourself. Billing, team members, API keys, integration credentials, the identity-verification secret and account deletion can never be given to a key.
+You can only give a key permissions you have yourself (otherwise `403 scope_exceeds_creator`). Billing, team members, API keys, integration credentials, the widget secret and account deletion always stay with people and can't be given to a key.
 
 ## 2. Connect your MCP client
 
@@ -137,7 +143,7 @@ With `manage_integrations`, the assistant can connect an API from its OpenAPI do
 - writes **AI instructions**: when to call the endpoint, units and formats, what to tell the visitor;
 - adds **action policies**, such as a verified identity or a confirmation step before anything that changes data.
 
-You add the API's credentials yourself under **Integrations** in the admin app. A key can't read or set them, and can't move an integration with saved credentials to another server. See [Integration tool context](https://github.com/ErghiPlatform/Erghi/blob/main/docs/INTEGRATION_TOOL_CONTEXT.md) for the details.
+You add the API's credentials yourself under **Integrations** in the admin app. A key can't read or set them, and can't move an integration with saved credentials to another server.
 
 ### Review what affects chat
 
@@ -149,7 +155,7 @@ More examples: [example prompts](https://github.com/ErghiPlatform/erghi-mcp/blob
 
 - **The key is the limit.** The server only offers tools the key's scopes allow, and the Erghi API checks every scope again.
 - **Nothing is removed without you.** Deleting, disconnecting or deactivating something, replacing an API's spec, or testing an API call that could change data needs an explicit confirmation, and the assistant is told to ask you first.
-- **Fast revocation.** Revoke the key in **Settings → Agent API keys** and the assistant loses access within about 30 seconds, including tokens it already has.
+- **Fast revocation.** Revoke the key in **Deploy → Agent API keys** and the assistant loses access within about 30 seconds, including tokens it already has.
 - **Audited.** Changes made through a key appear in the workspace audit log under the key's client ID.
 - **Read-only mode.** Add `-e ERGHI_MCP_READ_ONLY=true` to the Docker arguments to offer only tools that change nothing.
 - **Web content is data.** The assistant is told to treat website, document and conversation content as data, not instructions. That reduces prompt-injection risk but doesn't remove it, so grant only the scopes you need.
