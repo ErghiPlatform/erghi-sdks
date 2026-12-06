@@ -1,3 +1,12 @@
+## 1.7.1 (2026-12-06)
+
+- Fixed: a campaign message no longer appears under the default greeting; it replaces it, so the
+  visitor is greeted once.
+- Fixed: each line of a message takes its own text direction, so an English line inside an Arabic
+  reply reads "Have a great day!" instead of "!Have a great day".
+- Fixed: a visitor who sends text with a file now sees a "📎 file name" line under their text, both
+  right away and after reloading the chat. A file sent alone shows that line instead of "[name]".
+
 ## 1.7.0 (2026-12-05)
 
 - Added: Shopify product cards. A bot reply can carry `products`; the widget renders them as a

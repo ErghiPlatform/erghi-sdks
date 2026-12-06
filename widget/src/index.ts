@@ -803,7 +803,7 @@ export default class ErghiWidget {
     document.body.appendChild(this.host);
     this.bindEvents();
     this.applyVoiceSettings();
-    this.addSystemMessage(this.greetingText());
+    this.greetingNoticeId = this.addSystemMessage(this.greetingText());
     void this.tryRestoreSession().then(restored => {
       this.sessionChecked = true;
       this.updatePreChat();
@@ -924,6 +924,10 @@ export default class ErghiWidget {
     markCampaignSeen(this.config.widgetId, campaign.id);
     const tempId = `campaign-${campaign.id}`;
     this.activeCampaign = { id: campaign.id, tempId, content: campaign.message };
+    // The campaign message is the opening line now; the default greeting above it would greet
+    // the visitor twice.
+    if (this.greetingNoticeId) this.shadow?.querySelector(`[data-id="${this.greetingNoticeId}"]`)?.remove();
+    this.greetingNoticeId = null;
     this.appendMessageEl({ id: tempId, content: campaign.message, sender: 'bot', source: 'campaign' });
     if (this.isOpen) return;
     const teaser = this.$('cf-teaser');
@@ -1185,7 +1189,7 @@ export default class ErghiWidget {
     await this.refreshSecureContext();
 
     const tempId = `temp-${Date.now()}`;
-    this.appendMessageEl({ id: tempId, content: content || `📎 ${file!.name}`, sender: 'visitor' });
+    this.appendMessageEl({ id: tempId, content: withAttachmentNote(content, file ? [file.name] : []), sender: 'visitor' });
     if (input && fromInput) input.value = '';
     // The file is on its way (or will be reported failed); either way the chip's job is done.
     if (fromInput && file) this.setPendingFile(null);
@@ -1950,6 +1954,8 @@ export default class ErghiWidget {
   }
 
   private noticeSeq = 0;
+  /** The first-load greeting notice, removed when a campaign takes its place. */
+  private greetingNoticeId: string | null = null;
   /** The "failed to send" notice shown for each unsent bubble, so a successful Retry can remove it. */
   private failureNotices = new Map<string, string>();
 
@@ -2325,7 +2331,9 @@ export default class ErghiWidget {
       for (const m of sorted) {
         const id = (m as Message & { Id?: string }).id ?? (m as Message & { Id?: string }).Id ?? '';
         const sender = String(m.sender ?? (m as Message & { Sender?: string }).Sender ?? 'bot').toLowerCase();
-        const content = String(m.content ?? (m as Message & { Content?: string }).Content ?? '');
+        const content = withAttachmentNote(
+          String(m.content ?? (m as Message & { Content?: string }).Content ?? ''),
+          attachmentNames((m as { attachments?: unknown }).attachments ?? (m as { Attachments?: unknown }).Attachments));
         const source = m.source ?? (m as Message & { Source?: string | null }).Source ?? null;
         if (!id || !content) continue;
         const actions = normalizeActions(m.actions ?? (m as Message & { Actions?: unknown }).Actions);
@@ -2370,6 +2378,24 @@ type PublicWidgetConfig = Partial<Record<
 /** m:ss for the recording timer. */
 /** Upload statuses that mean "this file will never be accepted", as opposed to "try again". */
 const FILE_REJECTED_STATUSES = new Set([400, 413, 415, 422]);
+
+/** A message's text with a "📎 name" line per attached file, so a visitor who sent a file with
+ * their text can see it went. A file sent alone is stored as "[name]", shown as just its line. */
+export function withAttachmentNote(content: string, filenames: string[]): string {
+  if (filenames.length === 0) return content;
+  const notes = filenames.map((name) => `📎 ${name}`);
+  const text = content.trim();
+  const placeholderOnly = filenames.length === 1 && text === `[${filenames[0]}]`;
+  return placeholderOnly || !text ? notes.join('\n') : `${text}\n${notes.join('\n')}`;
+}
+
+/** File names from a history message's attachments, in either casing the API uses. */
+function attachmentNames(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .map((a) => (a && typeof a === 'object' ? (a as { filename?: unknown; Filename?: unknown }).filename ?? (a as { Filename?: unknown }).Filename : null))
+    .filter((n): n is string => typeof n === 'string' && n.trim() !== '');
+}
 
 /** The attachment upload was refused or failed; `reason` is the server's own words, when it sent any. */
 const MAX_MESSAGE_LENGTH = 4000;

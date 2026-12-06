@@ -41,3 +41,12 @@ describe('host page isolation', () => {
     expect(css).toContain('.root[dir="rtl"] {\n      direction: rtl;');
   });
 });
+
+describe('mixed-direction messages', () => {
+  const css = buildStyles({ primaryColor: '#123456', accentLight: '#123456', accentDark: '#abcdef', position: 'bottom-right', cornerRadius: 12 });
+
+  // QA sweep 2026-12-04 #35: an English line in an Arabic reply rendered as "!Have a great day".
+  it('lets every line of a message pick its own direction', () => {
+    expect(css).toMatch(/\.msg-text, \.msg-text > div, \.msg-text li \{ unicode-bidi: plaintext; \}/);
+  });
+});
