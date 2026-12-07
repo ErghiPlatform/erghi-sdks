@@ -1,3 +1,7 @@
+---
+description: Create a workspace API key and exchange its client ID and secret for a short-lived bearer token, so a backend, script or AI assistant can call the Erghi API.
+---
+
 # API keys (client credentials)
 
 A workspace API key lets a backend service, script or AI assistant call Erghi without a user's login. It uses the OAuth2 **client credentials** flow: you exchange a client ID and secret for a short-lived bearer token.

@@ -1,7 +1,7 @@
 ---
 sidebar_position: 7
 title: Team, roles and security
-description: Invite teammates, decide what each person can do, require single sign-on and two-factor authentication, review the audit log, and understand how long data is kept.
+description: Invite teammates, set what each person can do, require single sign-on and two-factor login, review the audit log, and see how long data is kept.
 ---
 
 # Team, roles and security
