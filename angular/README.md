@@ -21,6 +21,13 @@ npm install @erghi-ai/angular @microsoft/signalr
 
 ### 1. Provide Configuration
 
+Always set `apiUrl` to `https://api.erghi.ai`. The real-time hub defaults to `{apiUrl}/hubs/chat`,
+so `signalrUrl` is only needed to override it.
+
+This package runs in the browser and signs in as a teammate with `AuthService.login()`; the
+`authInterceptor` then adds the teammate's access token to every request. Never put an API key's
+client secret in a browser app.
+
 ```typescript
 import { bootstrapApplication } from '@angular/platform-browser';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
@@ -34,8 +41,8 @@ bootstrapApplication(AppComponent, {
     {
       provide: ERGHI_CONFIG,
       useValue: {
-        apiUrl: 'http://localhost:5000',
-        signalrUrl: 'http://localhost:5002/hubs/chat' // optional
+        apiUrl: 'https://api.erghi.ai'
+        // signalrUrl: optional, defaults to `${apiUrl}/hubs/chat`
       }
     }
   ]

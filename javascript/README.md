@@ -14,57 +14,56 @@ pnpm add @erghi-ai/sdk
 
 ## Quick Start
 
-```typescript
-import ErghiClient from '@erghi-ai/sdk';
+Always set `apiUrl` to `https://api.erghi.ai`, and `wsUrl` too if you use real-time events. Both
+default to a local development server (`http://localhost:5000` and `ws://localhost:5002`).
 
-// Initialize the client
+### As your workspace, with an API key
+
+For server-side code, scripts and integrations. Create a key in the Erghi dashboard under
+**Deploy → Agent API keys** with only the scopes it needs, and pass its client ID and secret. The
+client exchanges them for an access token at `POST /api/v1/auth/token`, caches it and renews it for
+you. API keys are on the Growth and Enterprise plans.
+
+```typescript
+import { ErghiClient } from '@erghi-ai/sdk';
+
 const client = new ErghiClient({
   apiUrl: 'https://api.erghi.ai',
-  apiKey: 'your-api-key',
-  workspaceId: 'your-workspace-id',
+  wsUrl: 'https://api.erghi.ai',
+  clientId: process.env.ERGHI_CLIENT_ID,
+  clientSecret: process.env.ERGHI_CLIENT_SECRET,
 });
 
-// Register a new user
-const authResponse = await client.auth.register({
-  email: 'user@example.com',
-  password: 'SecurePassword123!',
-  firstName: 'John',
-  lastName: 'Doe',
-});
-
-// Login
-const loginResponse = await client.auth.login({
-  email: 'user@example.com',
-  password: 'SecurePassword123!',
-});
-
-// Get current user
-const user = await client.auth.me();
-console.log('Current user:', user);
-
-// Create a conversation
-const conversation = await client.chat.createConversation('widget-id', {
-  page: window.location.href,
-  userAgent: navigator.userAgent,
-});
-
-// Send a message
-const message = await client.chat.sendMessage({
-  conversationId: conversation.id,
-  content: 'Hello, I need help!',
-});
-
-// Connect to WebSocket for real-time updates
-client.connect();
-
-client.on('message.received', (data) => {
-  console.log('New message:', data);
-});
-
-client.on('user.typing', (data) => {
-  console.log('User is typing...', data);
-});
+const summary = await client.insights.summary();
+const labels = await client.inbox.listLabels();
 ```
+
+### As a teammate
+
+For your own internal tools. Pass an access token you already have, or sign in with the teammate's
+Erghi email and password. The token carries that person's role and permissions.
+
+```typescript
+const client = new ErghiClient({
+  apiUrl: 'https://api.erghi.ai',
+  wsUrl: 'https://api.erghi.ai',
+  accessToken: '<a teammate access token>',
+});
+
+// or, without a token:
+// await client.auth.login({ email: 'teammate@example.com', password: '...' });
+
+// Real-time events
+client.connect();
+client.on('message.received', (data) => console.log('New message:', data));
+client.on('user.typing', (data) => console.log('Typing...', data));
+```
+
+Never put a client secret or a teammate's password in a browser or mobile app that you ship to
+customers. To chat as a website visitor, see [Chatting as the end user](#chatting-as-the-end-user-visitor).
+
+The `apiKey` option is not used for authentication: it is sent as an `X-API-Key` header that the
+platform ignores. Use a client ID and secret, or an access token.
 
 ## Authentication
 
@@ -119,7 +118,7 @@ after a reload, persist `conv.id` and `conv.visitorToken` yourself and call
 `client.setVisitorToken(id, token)`.
 
 ```typescript
-const client = new ErghiClient({ apiUrl: 'https://api.erghi.ai' }); // no API key
+const client = new ErghiClient({ apiUrl: 'https://api.erghi.ai' }); // no credentials
 const conv = await client.chat.createConversation(widgetId, { locale: 'ar' }, { identityToken });
 
 client.on('message.received', (m) => render(m));      // agent and AI replies
@@ -435,20 +434,19 @@ const messages: PaginatedResponse<Message> = await client.chat.getMessages('conv
 
 ```typescript
 const client = new ErghiClient({
-  // API base URL (default: http://localhost:5000)
+  // API base URL (default: http://localhost:5000, a local development server)
   apiUrl: 'https://api.erghi.ai',
-  
-  // WebSocket URL (default: ws://localhost:5002)
-  wsUrl: 'wss://ws.erghi.ai',
-  
-  // API Key for authentication
-  apiKey: 'your-api-key',
-  
-  // Access token (JWT)
-  accessToken: 'your-access-token',
-  
-  // Workspace ID
-  workspaceId: 'your-workspace-id',
+
+  // Real-time hub base URL; the client connects to {wsUrl}/hubs/chat
+  // (default: ws://localhost:5002, a local development server)
+  wsUrl: 'https://api.erghi.ai',
+
+  // An API key's client ID and secret, exchanged for a token automatically
+  clientId: process.env.ERGHI_CLIENT_ID,
+  clientSecret: process.env.ERGHI_CLIENT_SECRET,
+
+  // Or: a teammate's access token (JWT)
+  // accessToken: '<a teammate access token>',
   
   // Request timeout in milliseconds (default: 30000)
   timeout: 30000,
@@ -475,7 +473,8 @@ const ErghiClient = require('@erghi-ai/sdk').default;
 
 const client = new ErghiClient({
   apiUrl: 'https://api.erghi.ai',
-  apiKey: process.env.ERGHI_API_KEY,
+  clientId: process.env.ERGHI_CLIENT_ID,
+  clientSecret: process.env.ERGHI_CLIENT_SECRET,
 });
 ```
 

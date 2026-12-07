@@ -10,64 +10,65 @@ pip install erghi-sdk
 
 ## Quick Start
 
+Always set `api_url` to `https://api.erghi.ai`, and `ws_url` to `wss://api.erghi.ai` if you use
+real-time events. Both default to a local development server (`http://localhost:5000` and
+`ws://localhost:5002`).
+
+### As your workspace, with an API key
+
+For server-side code, scripts and integrations. Create a key in the Erghi dashboard under
+**Deploy → Agent API keys** with only the scopes it needs, and pass its client ID and secret. The
+client exchanges them for an access token at `POST /api/v1/auth/token` on the first request and
+reuses it. API keys are on the Growth and Enterprise plans.
+
 ```python
 import asyncio
-from erghi import ErghiClient, RegisterRequest, LoginRequest
+import os
+
+from erghi import ErghiClient
 
 async def main():
-    # Initialize the client
     async with ErghiClient(
         api_url="https://api.erghi.ai",
-        api_key="your-api-key",
-        workspace_id="your-workspace-id",
+        ws_url="wss://api.erghi.ai",
+        client_id=os.environ["ERGHI_CLIENT_ID"],
+        client_secret=os.environ["ERGHI_CLIENT_SECRET"],
     ) as client:
-        # Register a new user
-        auth_response = await client.auth.register(
-            RegisterRequest(
-                email="user@example.com",
-                password="SecurePassword123!",
-                first_name="John",
-                last_name="Doe",
-            )
-        )
-        
-        # Login
-        login_response = await client.auth.login(
-            LoginRequest(
-                email="user@example.com",
-                password="SecurePassword123!",
-            )
-        )
-        
-        # Get current user
-        user = await client.auth.me()
-        print(f"Current user: {user.email}")
-        
-        # Create a conversation
-        conversation = await client.chat.create_conversation(
-            widget_id="widget-id",
-            metadata={"page": "https://example.com"},
-        )
-        
-        # Send a message
-        message = await client.chat.send_message(
-            conversation_id=conversation.id,
-            content="Hello, I need help!",
-        )
-        
-        # Connect to WebSocket for real-time updates
-        await client.connect()
-        
-        # Register event handlers
+        summary = await client.insights.summary()
+        labels = await client.inbox.list_labels()
+
+        # Real-time events (after the first request, so the client has its token)
         client.on("message.received", lambda data: print(f"New message: {data}"))
-        client.on("user.typing", lambda data: print(f"User typing: {data}"))
-        
-        # Keep connection alive
+        await client.connect()
         await asyncio.sleep(3600)
 
 if __name__ == "__main__":
     asyncio.run(main())
 ```
+
+### As a teammate
+
+For your own internal tools. Pass an access token you already have, or sign in with the teammate's
+Erghi email and password. The token carries that person's role and permissions.
+
+```python
+from erghi import ErghiClient, LoginRequest
+
+async with ErghiClient(
+    api_url="https://api.erghi.ai",
+    access_token="<a teammate access token>",
+) as client:
+    user = await client.auth.me()
+
+# or, without a token:
+async with ErghiClient(api_url="https://api.erghi.ai") as client:
+    await client.auth.login(LoginRequest(email="teammate@example.com", password="..."))
+```
+
+Never put a client secret or a teammate's password in an app that you ship to customers.
+
+The `api_key` option is not used for authentication: it is sent as an `X-API-Key` header that the
+platform ignores. Use a client ID and secret, or an access token.
 
 ## Authentication
 
@@ -346,20 +347,19 @@ reveal_type(user)  # Revealed type is "User"
 
 ```python
 client = ErghiClient(
-    # API base URL (default: http://localhost:5000)
+    # API base URL (default: http://localhost:5000, a local development server)
     api_url="https://api.erghi.ai",
-    
-    # WebSocket URL (default: ws://localhost:5002)
-    ws_url="wss://ws.erghi.ai",
-    
-    # API Key for authentication
-    api_key="your-api-key",
-    
-    # Access token (JWT)
-    access_token="your-access-token",
-    
-    # Workspace ID
-    workspace_id="your-workspace-id",
+
+    # Real-time hub base URL; the client connects to {ws_url}/hubs/chat
+    # (default: ws://localhost:5002, a local development server)
+    ws_url="wss://api.erghi.ai",
+
+    # An API key's client ID and secret, exchanged for a token automatically
+    client_id=os.environ["ERGHI_CLIENT_ID"],
+    client_secret=os.environ["ERGHI_CLIENT_SECRET"],
+
+    # Or: a teammate's access token (JWT)
+    # access_token="<a teammate access token>",
     
     # Request timeout in seconds (default: 30.0)
     timeout=30.0,

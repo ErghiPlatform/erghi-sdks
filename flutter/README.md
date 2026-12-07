@@ -34,16 +34,43 @@ flutter pub get
 
 ### Initialize the Client
 
+`apiUrl` is required: set it to `https://api.erghi.ai`. The WebSocket URL is derived from it.
+
+**As your workspace, with an API key** (server-side Dart, scripts, integrations). Create a key in the
+Erghi dashboard under **Deploy → Agent API keys** with only the scopes it needs, and pass its client
+ID and secret. The client exchanges them for an access token at `POST /api/v1/auth/token` on the
+first request. API keys are on the Growth and Enterprise plans.
+
 ```dart
 import 'package:erghi_sdk/erghi_sdk.dart';
 
 final client = ErghiClient(
   config: ErghiConfig(
     apiUrl: 'https://api.erghi.ai',
-    debug: true,
+    clientId: clientId,
+    clientSecret: clientSecret,
   ),
 );
+
+final summary = await client.insights.summary();
 ```
+
+**As a teammate** (your own internal tools). Leave out the client ID and secret, and pass an access
+token you already have, or sign in with `client.auth.login(...)` as shown below. The token carries
+that person's role and permissions.
+
+```dart
+final client = ErghiClient(
+  config: ErghiConfig(apiUrl: 'https://api.erghi.ai'),
+);
+client.auth.setTokens(accessToken: '<a teammate access token>');
+```
+
+Never put a client secret or a teammate's password in an app that you ship to customers.
+
+Don't set the `apiKey` option. The platform ignores the `X-API-Key` header it sends, and in this
+SDK it takes the place of the access token on several requests (chat, insights, the real-time
+connection), so those requests fail. Use a client ID and secret, or an access token.
 
 ### Authentication
 

@@ -35,6 +35,16 @@ Install-Package Erghi.SDK
 
 ## Quick Start
 
+Always set `ApiUrl` to `https://api.erghi.ai`. It defaults to a local development server
+(`http://localhost:5000`). The real-time hub URL is derived from it (`{ApiUrl}/hubs/chat`).
+
+### As your workspace, with an API key
+
+For server-side code, scripts and integrations. Create a key in the Erghi dashboard under
+**Deploy → Agent API keys** with only the scopes it needs, and pass its client ID and secret. The
+client exchanges them for an access token at `POST /api/v1/auth/token`, caches it and renews it
+before it expires. API keys are on the Growth and Enterprise plans.
+
 ```csharp
 using Erghi.SDK;
 using Erghi.SDK.Models;
@@ -42,61 +52,59 @@ using Erghi.SDK.Models;
 await using var client = new ErghiClient(new ErghiConfig
 {
     ApiUrl = "https://api.erghi.ai",
-    ApiKey = "your-api-key",
-    Debug = true,
+    ClientId = Environment.GetEnvironmentVariable("ERGHI_CLIENT_ID"),
+    ClientSecret = Environment.GetEnvironmentVariable("ERGHI_CLIENT_SECRET"),
 });
 
-// Register a new user
-var auth = await client.Auth.RegisterAsync(new RegisterRequest(
-    Email: "user@example.com",
-    Password: "SecurePassword123!",
-    FirstName: "Jane",
-    LastName: "Doe"
-));
+var summary = await client.Insights.SummaryAsync();
 
-// Or login an existing user
-var login = await client.Auth.LoginAsync(
-    new LoginRequest("user@example.com", "SecurePassword123!")
-);
-
-// Create a conversation
-var conversation = await client.Chat.CreateConversationAsync(
-    new CreateConversationRequest(WidgetId: "your-widget-id")
-);
-
-// Connect to the real-time SignalR hub
+// Real-time events from the SignalR hub
 client.MessageReceived += msg =>
     Console.WriteLine($"[{msg.Sender}]: {msg.Content}");
 
 await client.ConnectAsync();
-await client.JoinConversationAsync(conversation.Id);
-
-// Send a message
-var message = await client.Chat.SendMessageAsync(
-    conversation.Id,
-    new SendMessageRequest("Hello, I need help!")
-);
-
-Console.WriteLine($"Sent: {message.Id}");
+await client.JoinConversationAsync("conversation-id");
 ```
+
+### As a teammate
+
+For your own internal tools. Pass an access token you already have, or sign in with the teammate's
+Erghi email and password. The token carries that person's role and permissions.
+
+```csharp
+await using var client = new ErghiClient(new ErghiConfig
+{
+    ApiUrl = "https://api.erghi.ai",
+    AccessToken = "<a teammate access token>",
+});
+
+// or, without a token:
+// await client.Auth.LoginAsync(new LoginRequest("teammate@example.com", "..."));
+```
+
+Never put a client secret or a teammate's password in an app that you ship to customers.
+
+The `ApiKey` option is not used for authentication: it is sent as an `X-API-Key` header that the
+platform ignores. Use `ClientId` and `ClientSecret`, or `AccessToken`.
 
 ## Configuration
 
 ```csharp
 var config = new ErghiConfig
 {
-    // Base URL of the Erghi API gateway (default: http://localhost:5000)
+    // Base URL of the Erghi API gateway (default: http://localhost:5000, a local development server)
     ApiUrl = "https://api.erghi.ai",
 
     // Optional: override SignalR hub URL (derived from ApiUrl when not set)
     // Default: {ApiUrl}/hubs/chat
     HubUrl = "https://api.erghi.ai/hubs/chat",
 
-    // API key for widget/server-side authentication
-    ApiKey = "your-api-key",
+    // An API key's client ID and secret, exchanged for a token automatically
+    ClientId = Environment.GetEnvironmentVariable("ERGHI_CLIENT_ID"),
+    ClientSecret = Environment.GetEnvironmentVariable("ERGHI_CLIENT_SECRET"),
 
-    // JWT access token (if you already have one)
-    AccessToken = "existing-jwt-token",
+    // Or: a teammate's access token (JWT)
+    // AccessToken = "<a teammate access token>",
 
     // Workspace ID — sent as X-Workspace-Id header on every request
     WorkspaceId = "your-workspace-id",
@@ -445,7 +453,8 @@ Use the SDK in ASP.NET Core apps with DI:
 builder.Services.AddSingleton(new ErghiConfig
 {
     ApiUrl = builder.Configuration["Erghi:ApiUrl"]!,
-    ApiKey = builder.Configuration["Erghi:ApiKey"],
+    ClientId = builder.Configuration["Erghi:ClientId"],
+    ClientSecret = builder.Configuration["Erghi:ClientSecret"],
     WorkspaceId = builder.Configuration["Erghi:WorkspaceId"],
 });
 
@@ -457,7 +466,9 @@ builder.Services.AddScoped<ErghiClient>();
 {
   "Erghi": {
     "ApiUrl": "https://api.erghi.ai",
-    "ApiKey": "your-api-key",
+    "ClientId": "your-client-id",
+    // Keep ClientSecret out of appsettings.json: use user secrets or an environment
+    // variable (Erghi__ClientSecret).
     "WorkspaceId": "your-workspace-id"
   }
 }
