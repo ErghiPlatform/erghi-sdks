@@ -11,7 +11,7 @@ namespace Erghi.SDK;
 public sealed class AgentRuntimeOptions
 {
     /// <summary>Base URL of the Erghi API, for example <c>https://api.erghi.ai</c>.</summary>
-    public string ApiUrl { get; set; } = "http://localhost:5000";
+    public string ApiUrl { get; set; } = "https://api.erghi.ai";
 
     /// <summary>The live-connection engine this client serves (create it with <c>ReplyEngines.CreateAsync</c>, mode LiveConnection).</summary>
     public string EngineId { get; set; } = "";

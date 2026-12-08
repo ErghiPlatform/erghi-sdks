@@ -274,18 +274,25 @@ await client.DisconnectAsync();
 
 ## Identity Verification & Webhooks
 
-`ErghiHmac` is a static utility for server-side use only — never call it from a browser or mobile
-client, since it requires your workspace's secret key.
+`ErghiHmac` is a static utility for server-side use only. Never call it from a browser or mobile
+client, since it requires your workspace's secret.
 
 ```csharp
 using Erghi.SDK;
 
-// On your backend, after the user logs in:
-var identityHash = ErghiHmac.GenerateIdentityHash(currentUser.Id, Environment.GetEnvironmentVariable("ERGHI_WIDGET_SECRET")!);
-// Send `identityHash` and `currentUser.Id` to your frontend so the widget can prove the visitor's identity.
+// On your backend, after the user logs in. The secret is the widget identity secret from the
+// dashboard, used as the WHOLE string exactly as shown, including its `whsec_` prefix.
+var identityToken = ErghiHmac.CreateIdentityToken(
+    currentUser.Id, Environment.GetEnvironmentVariable("ERGHI_WIDGET_SECRET")!,
+    lifetime: TimeSpan.FromHours(1),   // the server rejects more than 24 hours
+    claims: new Dictionary<string, object> { ["email"] = currentUser.Email });
+// Hand `identityToken` to the widget (data-identity-token) or to conversation creation.
 ```
 
-Verifying an incoming webhook:
+`GenerateIdentityHash` is obsolete: the server verifies JWT identity tokens, not HMAC hashes.
+
+Verifying an incoming webhook (Erghi signs with the Standard Webhooks headers `webhook-id`,
+`webhook-timestamp` and `webhook-signature`; use the raw body):
 
 ```csharp
 using Erghi.SDK;
@@ -295,9 +302,8 @@ public async Task<IActionResult> HandleWebhook()
 {
     using var reader = new StreamReader(Request.Body);
     var payload = await reader.ReadToEndAsync();
-    var signature = Request.Headers["X-Erghi-Signature"].ToString();
 
-    if (!ErghiHmac.VerifyWebhookSignature(payload, signature, _webhookSecret))
+    if (!ErghiHmac.VerifyWebhookSignature(payload, name => Request.Headers[name].ToString(), _webhookSecret))
     {
         return Unauthorized();
     }
@@ -306,6 +312,8 @@ public async Task<IActionResult> HandleWebhook()
     return Ok();
 }
 ```
+
+`ErghiWebhooks.Verify` does the same check but throws a typed reason.
 
 ## Reply Engine (your own agent answers your widget)
 

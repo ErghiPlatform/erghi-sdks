@@ -1,3 +1,12 @@
+## 4.0.0 (2026-12-08)
+
+BREAKING: the default `ErghiConfig.ApiUrl` (and `AgentRuntimeClientOptions.ApiUrl`) is now `https://api.erghi.ai` (it was `http://localhost:5000`). Set `ApiUrl` explicitly to target a local stack. The hub URL was already derived from `ApiUrl` and still is.
+
+- New: `ErghiHmac.CreateIdentityToken(subject, secret, lifetime, claims)` signs the JWT identity token the server verifies (secret used as the whole string, including `whsec_`).
+- Obsolete: `ErghiHmac.GenerateIdentityHash` (the server verifies JWTs, not HMAC hashes).
+- Fix: `ErghiHmac.VerifyWebhookSignature(payload, header => ..., secret)` verifies the real Standard Webhooks signature. The old `(payload, signature, secret)` overload is obsolete: it checks `X-Erghi-Signature`, which the server never sends.
+- `Message.SenderId` stays nullable (null on the visitor surface).
+
 ## 3.5.0 (2026-12-08)
 
 - Fix: a visitor client now works. `Chat.CreateConversationAsync` keeps the per-conversation visitor token the platform returns (new `Conversation.VisitorToken`) and sends it as `X-Visitor-Token` on every later call for that conversation (get, messages, send, attachments). Before this, every call after creation answered 401 "A valid visitor token is required for this conversation". To resume a conversation after a restart, store the token and call `client.SetVisitorToken(conversationId, token)`; `GetVisitorToken` and `ClearVisitorToken` are also available. A client that holds a conversation's token acts as that visitor; a client with only a client id and secret keeps using the agent routes.
