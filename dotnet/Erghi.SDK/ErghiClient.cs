@@ -42,6 +42,20 @@ public sealed class ErghiClient : IAsyncDisposable
 
     public string? VisitorId => _config.VisitorId;
 
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, string> _visitorTokens = new();
+
+    /// <summary>Remember a conversation's visitor token (<c>Chat.CreateConversationAsync</c> does this itself).
+    /// Call it to resume a conversation created earlier, with the <c>VisitorToken</c> you stored.</summary>
+    public void SetVisitorToken(string conversationId, string visitorToken) =>
+        _visitorTokens[conversationId] = visitorToken;
+
+    /// <summary>The visitor token held for a conversation, if any.</summary>
+    public string? GetVisitorToken(string conversationId) =>
+        _visitorTokens.TryGetValue(conversationId, out var token) ? token : null;
+
+    /// <summary>Forget a conversation's visitor token.</summary>
+    public void ClearVisitorToken(string conversationId) => _visitorTokens.TryRemove(conversationId, out _);
+
     /// <summary>True when the client was configured with an API key's client id and secret. Conversation
     /// calls then use the key-scoped <c>/api/v1/agent/conversations</c> endpoints.</summary>
     internal bool UsesClientCredentials =>
@@ -120,10 +134,10 @@ public sealed class ErghiClient : IAsyncDisposable
         Chat = new ChatResource(_http, this);
         Workspace = new WorkspaceResource(_http);
         Insights = new InsightsResource(_http);
-        Inbox = new InboxResource(_http);
+        Inbox = new InboxResource(_http, this);
         Workforce = new WorkforceResource(_http);
         Social = new SocialResource(_http);
-        Contacts = new ContactsResource(_http);
+        Contacts = new ContactsResource(_http, this);
         ReplyEngines = new ReplyEnginesResource(_http);
         AgentRuntime = new AgentRuntimeResource(_http);
     }

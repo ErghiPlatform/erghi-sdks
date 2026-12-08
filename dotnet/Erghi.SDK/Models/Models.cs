@@ -80,7 +80,11 @@ public record Conversation(
     string Channel,
     DateTime StartedAt,
     DateTime? ClosedAt,
-    Dictionary<string, object>? Metadata
+    Dictionary<string, object>? Metadata,
+    // Only in the response to ChatResource.CreateConversationAsync: the visitor's credential for this
+    // conversation. The client keeps it and sends it as X-Visitor-Token; store it to resume the chat later
+    // and pass it back with ErghiClient.SetVisitorToken. Treat it like a password; never log it.
+    string? VisitorToken = null
 );
 
 public record CreateConversationRequest(

@@ -30,16 +30,32 @@ public sealed class ChatResource
     /// <c>chat:read</c> / <c>chat:write</c> scopes; a signed-in teammate's token uses the member ones.</summary>
     private string Base => _client.UsesClientCredentials ? KeyConversations : MemberConversations;
 
+    /// <summary>Endpoints for one conversation. A client that holds the conversation's visitor token (it created
+    /// the conversation) acts as that visitor, so it uses the visitor endpoints even when it also has an API key.</summary>
+    private string BaseFor(string conversationId) =>
+        _client.GetVisitorToken(conversationId) is not null ? MemberConversations : Base;
+
+    /// <summary>Send a request, adding <c>X-Visitor-Token</c> when the client holds one for the conversation.
+    /// Operators (access token or API key) send none and authenticate with their credential.</summary>
+    private Task<HttpResponseMessage> SendAsync(
+        HttpMethod method, string url, string conversationId, HttpContent? content, CancellationToken ct)
+    {
+        var request = new HttpRequestMessage(method, url) { Content = content };
+        if (_client.GetVisitorToken(conversationId) is { } token)
+            request.Headers.TryAddWithoutValidation("X-Visitor-Token", token);
+        return _http.SendAsync(request, ct);
+    }
+
     // ── Conversations ────────────────────────────────────────────────────────
 
-    /// <summary>Get a single conversation by ID.</summary>
+    /// <summary>Get a single conversation by ID. Sends the visitor token when the client holds one.</summary>
     public async Task<Conversation> GetConversationAsync(string conversationId, CancellationToken ct = default)
     {
-        var response = await _http.GetAsync($"{Base}/{conversationId}", ct);
+        var response = await SendAsync(HttpMethod.Get, $"{BaseFor(conversationId)}/{conversationId}", conversationId, null, ct);
         return await ReadAsync<Conversation>(response, ct);
     }
 
-    /// <summary>List conversations with optional pagination.</summary>
+    /// <summary>List conversations with optional pagination. Operator call: an API key needs <c>chat:read</c>.</summary>
     public async Task<PaginatedResponse<Conversation>> ListConversationsAsync(
         int page = 1, int limit = 20, string? status = null, CancellationToken ct = default)
     {
@@ -50,7 +66,9 @@ public sealed class ChatResource
         return await ReadAsync<PaginatedResponse<Conversation>>(response, ct);
     }
 
-    /// <summary>Create a new conversation for a widget.</summary>
+    /// <summary>Create a new conversation for a widget. The response carries the conversation's visitor token;
+    /// the client keeps it and sends it as <c>X-Visitor-Token</c> on this conversation's later calls
+    /// (<see cref="GetConversationAsync"/>, <see cref="SendMessageAsync"/>, <see cref="GetMessagesAsync"/>).</summary>
     public async Task<Conversation> CreateConversationAsync(
         CreateConversationRequest request, CancellationToken ct = default)
     {
@@ -59,20 +77,31 @@ public sealed class ChatResource
             request = request with { VisitorId = _client.VisitorId };
         }
         var response = await _http.PostAsJsonAsync("/api/conversations", request, ct);
-        return await ReadAsync<Conversation>(response, ct);
+        var conversation = await ReadAsync<Conversation>(response, ct);
+        if (!string.IsNullOrEmpty(conversation.VisitorToken))
+            _client.SetVisitorToken(conversation.Id, conversation.VisitorToken);
+        return conversation;
     }
 
-    /// <summary>Close an open conversation.</summary>
+    /// <summary>Close an open conversation. Operator-only: an access token or API key (<c>chat:write</c>).</summary>
     public async Task<Conversation> CloseConversationAsync(string conversationId, CancellationToken ct = default)
     {
         var response = await _http.PostAsync($"{Base}/{conversationId}/close", null, ct);
         return await ReadAsync<Conversation>(response, ct);
     }
 
-    /// <summary>Assign a conversation to an agent.</summary>
+    /// <summary>Assign a conversation to an agent. Works with a teammate's token or an API key
+    /// (<c>chat:write</c>, through <c>/api/v1/agent</c>).</summary>
     public async Task<Conversation> AssignConversationAsync(
         string conversationId, string agentId, CancellationToken ct = default)
     {
+        if (_client.UsesClientCredentials)
+        {
+            var assigned = await _http.PostAsJsonAsync(
+                $"{KeyConversations}/{conversationId}/assign", new { agentId }, ct);
+            await EnsureSuccessAsync(assigned, ct);
+            return await GetConversationAsync(conversationId, ct);
+        }
         var response = await _http.PostAsJsonAsync(
             $"/api/conversations/{conversationId}/assign", new { agentId }, ct);
         return await ReadAsync<Conversation>(response, ct);
@@ -84,17 +113,20 @@ public sealed class ChatResource
     public async Task<PaginatedResponse<Message>> GetMessagesAsync(
         string conversationId, int page = 1, int limit = 50, CancellationToken ct = default)
     {
-        var response = await _http.GetAsync(
-            $"{Base}/{conversationId}/messages?page={page}&limit={limit}", ct);
+        var response = await SendAsync(
+            HttpMethod.Get, $"{BaseFor(conversationId)}/{conversationId}/messages?page={page}&limit={limit}",
+            conversationId, null, ct);
         return await ReadAsync<PaginatedResponse<Message>>(response, ct);
     }
 
-    /// <summary>Send a text message to a conversation.</summary>
+    /// <summary>Send a text message to a conversation. As a visitor (the client created the conversation) the
+    /// visitor token is sent automatically; with an API key (<c>chat:write</c>) it is sent as an agent reply.</summary>
     public async Task<Message> SendMessageAsync(
         string conversationId, SendMessageRequest request, CancellationToken ct = default)
     {
-        var response = await _http.PostAsJsonAsync(
-            $"{Base}/{conversationId}/messages", request, ct);
+        var response = await SendAsync(
+            HttpMethod.Post, $"{BaseFor(conversationId)}/{conversationId}/messages", conversationId,
+            JsonContent.Create(request), ct);
         return await ReadAsync<Message>(response, ct);
     }
 
@@ -103,7 +135,7 @@ public sealed class ChatResource
         string conversationId, string content, Stream file, string fileName,
         string contentType = "application/octet-stream", CancellationToken ct = default)
     {
-        if (_client.UsesClientCredentials)
+        if (BaseFor(conversationId) != MemberConversations)
             throw new ErghiException(
                 "Attachments cannot be sent with an API key; use a signed-in teammate's token.",
                 "ATTACHMENTS_NOT_SUPPORTED_FOR_API_KEYS");
@@ -113,12 +145,13 @@ public sealed class ChatResource
         form.Add(new StreamContent(file) { Headers = { ContentType = new(contentType) } },
             "attachments", fileName);
 
-        var response = await _http.PostAsync(
-            $"/api/conversations/{conversationId}/messages", form, ct);
+        var response = await SendAsync(
+            HttpMethod.Post, $"/api/conversations/{conversationId}/messages", conversationId, form, ct);
         return await ReadAsync<Message>(response, ct);
     }
 
-    /// <summary>Mark all messages in a conversation as read.</summary>
+    /// <summary>Mark all messages in a conversation as read. Operator-only: needs a signed-in teammate's access
+    /// token; an API key gets 403 (there is no key endpoint for it).</summary>
     public async Task MarkAsReadAsync(string conversationId, CancellationToken ct = default)
     {
         var response = await _http.PostAsync(

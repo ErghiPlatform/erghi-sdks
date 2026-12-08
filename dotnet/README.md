@@ -177,6 +177,19 @@ var conversation = await client.Chat.CreateConversationAsync(
 );
 ```
 
+### Chatting as the end user (visitor)
+
+`CreateConversationAsync` returns a per-conversation `VisitorToken` and the client keeps it. Every
+later call for that conversation (messages, attachments) sends it as `X-Visitor-Token`
+automatically. To resume after a restart, persist `conversation.Id` and `conversation.VisitorToken`
+yourself and call `client.SetVisitorToken(conversationId, token)`.
+
+`CloseConversationAsync` and mark-as-read are operator calls: use a teammate's access token (an API
+key works for everything except mark-as-read). With an API key, `Chat` and `Contacts` (list, get,
+update) and the conversation labels and notes calls use the key-capable `/api/v1/agent/*` routes.
+Contact block, unblock, erase, notes and merge, and set-labels, need a teammate's token, and the
+`blocked` filter on `Contacts.ListAsync` is not available with a key.
+
 ### Send a Message
 
 ```csharp

@@ -16,11 +16,20 @@ namespace Erghi.SDK.Resources;
 public sealed class InboxResource
 {
     private readonly HttpClient _http;
+    private readonly ErghiClient? _client;
 
-    internal InboxResource(HttpClient http)
+    internal InboxResource(HttpClient http, ErghiClient? client = null)
     {
         _http = http;
+        _client = client;
     }
+
+    /// <summary>One conversation's path. An API key uses the key endpoints (<c>chat:read</c> / <c>chat:write</c>),
+    /// a signed-in teammate the member endpoints.</summary>
+    private string Conv(string conversationId) =>
+        _client?.UsesClientCredentials == true
+            ? $"/api/v1/agent/conversations/{Seg(conversationId)}"
+            : $"/api/v1/conversations/{Seg(conversationId)}";
 
     // ── Labels ───────────────────────────────────────────────────────────────
 
@@ -44,40 +53,43 @@ public sealed class InboxResource
     public Task DeleteLabelAsync(string labelId, CancellationToken ct = default) =>
         SendAsync(_http, HttpMethod.Delete, $"/api/v1/conversation-labels/{Seg(labelId)}", null, ct);
 
-    /// <summary>The labels on one conversation.</summary>
+    /// <summary>The labels on one conversation (API key: <c>chat:read</c>).</summary>
     public Task<List<ConversationLabel>> GetConversationLabelsAsync(string conversationId, CancellationToken ct = default) =>
-        SendAsync<List<ConversationLabel>>(_http, HttpMethod.Get, $"/api/v1/conversations/{Seg(conversationId)}/labels", null, ct);
+        SendAsync<List<ConversationLabel>>(_http, HttpMethod.Get, $"{Conv(conversationId)}/labels", null, ct);
 
-    /// <summary>Replaces the conversation's labels with exactly <paramref name="labelIds"/>.</summary>
+    /// <summary>Replaces the conversation's labels with exactly <paramref name="labelIds"/>. Teammate token only:
+    /// there is no key endpoint (an API key gets 403); with an API key use Add/RemoveConversationLabelAsync.</summary>
     public Task<List<ConversationLabel>> SetConversationLabelsAsync(
         string conversationId, IEnumerable<string> labelIds, CancellationToken ct = default) =>
         SendAsync<List<ConversationLabel>>(_http, HttpMethod.Put, $"/api/v1/conversations/{Seg(conversationId)}/labels",
             new { labelIds }, ct);
 
-    /// <summary>Adds one label (a no-op if already present). Returns the conversation's labels.</summary>
+    /// <summary>Adds one label (a no-op if already present). Returns the conversation's labels (API key: <c>chat:write</c>).</summary>
     public Task<List<ConversationLabel>> AddConversationLabelAsync(
         string conversationId, string labelId, CancellationToken ct = default) =>
         SendAsync<List<ConversationLabel>>(_http, HttpMethod.Post,
-            $"/api/v1/conversations/{Seg(conversationId)}/labels/{Seg(labelId)}", null, ct);
+            $"{Conv(conversationId)}/labels/{Seg(labelId)}", null, ct);
 
-    /// <summary>Removes one label (a no-op if absent). Returns the conversation's labels.</summary>
+    /// <summary>Removes one label (a no-op if absent). Returns the conversation's labels (API key: <c>chat:write</c>).</summary>
     public Task<List<ConversationLabel>> RemoveConversationLabelAsync(
         string conversationId, string labelId, CancellationToken ct = default) =>
         SendAsync<List<ConversationLabel>>(_http, HttpMethod.Delete,
-            $"/api/v1/conversations/{Seg(conversationId)}/labels/{Seg(labelId)}", null, ct);
+            $"{Conv(conversationId)}/labels/{Seg(labelId)}", null, ct);
 
     // ── Conversation notes ───────────────────────────────────────────────────
 
+    /// <summary>API key: <c>chat:read</c>.</summary>
     public Task<List<ConversationNote>> ListNotesAsync(string conversationId, CancellationToken ct = default) =>
-        SendAsync<List<ConversationNote>>(_http, HttpMethod.Get, $"/api/v1/conversations/{Seg(conversationId)}/notes", null, ct);
+        SendAsync<List<ConversationNote>>(_http, HttpMethod.Get, $"{Conv(conversationId)}/notes", null, ct);
 
     /// <summary>
-    /// Needs a member token (403 <c>member_required</c> for API keys).
+    /// Adds an internal note. An API key (<c>chat:write</c>) can add one too; it is authored by the key and cannot
+    /// be edited or deleted through a key.
     /// <paramref name="mentionedUserIds"/> requires platform PR #256.
     /// </summary>
     public Task<ConversationNote> CreateNoteAsync(
         string conversationId, string content, IEnumerable<string>? mentionedUserIds = null, CancellationToken ct = default) =>
-        SendAsync<ConversationNote>(_http, HttpMethod.Post, $"/api/v1/conversations/{Seg(conversationId)}/notes",
+        SendAsync<ConversationNote>(_http, HttpMethod.Post, $"{Conv(conversationId)}/notes",
             new { content, mentionedUserIds }, ct);
 
     /// <summary>Only the author can edit (403 <c>note_not_author</c>).</summary>
