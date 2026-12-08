@@ -33,7 +33,7 @@ Prices are in US dollars. Manage your plan under **Settings → Billing**.
 | **Single sign-on** | — | — | — | Yes |
 | **Your own AI agent (reply engine)** | — | — | — | Yes |
 
-Usage resets every billing month. If you own several workspaces, conversations and AI replies are
+Usage is counted per calendar month in UTC and resets at the start of each month (00:00 UTC on the 1st), not on your billing date. If you own several workspaces, conversations and AI replies are
 counted across all of them, and **Billing** shows the usage of each.
 
 ## Free trial
@@ -47,9 +47,6 @@ Free when the trial ends; you aren't charged.
 Checkout and payments are handled by **Paddle**, our reseller and merchant of record. Paddle charges
 your card, adds sales tax or VAT where it applies and sends your receipts and invoices. Use **Manage
 subscription** on the billing page to update your payment method or download invoices.
-
-A workspace created from the [Erghi app for Shopify](./channels.md#shopify) is billed through
-Shopify instead, on the same plans. Manage it from the app in your Shopify admin.
 
 ## Changing your plan
 

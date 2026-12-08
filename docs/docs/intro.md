@@ -20,7 +20,7 @@ to go from sign-up to your first live conversation.
 |---|---|
 | [**AI assistant and knowledge**](./product/ai-assistant.md) | Teach the assistant from your website, files and FAQs, set its persona and instructions, decide when it hands over to a person, and test it in the playground. |
 | [**Chat widget**](./product/widgets.md) | Add a chat to your website with one script tag, style it, recognise signed-in customers and start proactive campaigns. |
-| [**Channels**](./product/channels.md) | Answer WhatsApp, email, Telegram, Facebook Messenger and Instagram, and Facebook and Instagram comments, in the same inbox. Install the Erghi app for Shopify. |
+| [**Channels**](./product/channels.md) | Answer WhatsApp, email and Telegram in the same inbox. Facebook Messenger, Instagram and Facebook and Instagram comments open once Meta approves the app (the review was submitted on 2026-12-01). A Shopify app is coming soon. |
 | [**Inbox and teamwork**](./product/inbox.md) | Work conversations together: assignment and routing, labels, saved replies, macros, automations, teams, business hours and SLAs. |
 | [**Reports and insights**](./product/reports.md) | Response times, satisfaction surveys, agent activity, and what customers ask about and how they feel. |
 | [**API integrations and webhooks**](./product/integrations.md) | Let the assistant look things up and act in your own systems, safely, and send Erghi's events to your server. |

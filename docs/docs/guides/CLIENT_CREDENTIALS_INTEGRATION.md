@@ -46,7 +46,7 @@ Content-Type: application/json
 - `scopes` defaults to `["chat:read", "chat:write"]` when it's left out. An unknown scope returns `400 invalid_scope`.
 - You can't give a key a scope you don't have yourself (`403 scope_exceeds_creator`).
 - Scopes can't be changed after the key is created. To change them, create a new key, move your integration to it, then revoke the old one.
-- `expiresInDays` is optional. Without it the key never expires.
+- `expiresInDays` is optional in the API. If you leave it out, the key never expires. The admin app's create form is different: it pre-fills 90 days (allowed 1 to 3650), and you must clear the field to make a key that never expires.
 
 ### Scopes
 
