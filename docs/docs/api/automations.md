@@ -29,7 +29,7 @@ needs that scope). Field names are camelCase.
 | `DELETE /api/v1/automations/{id}` | 204. |
 | `POST /api/v1/automations/reorder` | Body `{ "ids": [ ... ] }`, every rule once, in the new order. A list that does not match the workspace's rules: `400 automation_reorder_mismatch`. Returns the rules in order. |
 | `POST /api/v1/automations/{id}/test` | Body `{ "conversationId": "<guid>" }`. Returns `{ matched, conditions: [bool, ...] }`, one entry per condition. Unknown conversation: `404 conversation_not_found`. |
-| `GET /api/v1/automations/runs` | Run log, newest first. Query `ruleId`, `conversationId`, `before` (a timestamp: pass the oldest `createdAt` you already have) and `limit` (clamped to 1-100, default 50). Returns `{ runs: [...] }` with an `outcome` on each and a flag for more pages. |
+| `GET /api/v1/automations/runs` | Run log, newest first. Query `ruleId`, `conversationId`, `before` (a timestamp: pass the oldest `createdAt` you already have) and `limit` (clamped to 1-100, default 50). Returns `{ runs: [...], hasMore }`. Each run has `id`, `ruleId`, `ruleName`, `conversationId`, `trigger`, `outcome`, `detail` (up to 500 characters, never message text), `actions` (the rule's actions as they were at the time), `depth` and `createdAt`. `outcome` is `applied`, `dry_run`, `failed` (the conditions held but the actions could not be applied; nothing changed), `skipped_loop` (too deep in a chain of rule actions) or `skipped_limit` (rules had already changed this conversation too often in the last hour). |
 
 ## Rule body
 
@@ -66,7 +66,19 @@ The `changed` condition takes one of `status`, `priority`, `team`, `assignee`, `
 (`label_not_found`, `team_not_found`, `widget_not_found`, `canned_response_not_found`,
 `assignee_not_member`, all 400). A chain of rules that trigger each other stops three levels deep.
 
-## Not verified in this pass
+## Action shapes
 
-- Each action's argument shape (it is the same shape as macros).
-- The full run-log entry fields beyond `id`, `ruleId`, `ruleName`, `outcome`.
+An action is `{ "type": ..., ...fields }` and carries only the fields its type uses; a stray field is a `400`. The
+actions are the same as in macros.
+
+| `type` | Fields |
+|---|---|
+| `add_label`, `remove_label` | `labelId` |
+| `assign` | `userId` (an active member) |
+| `unassign` | none |
+| `set_status` | `status`: `open`, `pending` or `resolved` |
+| `set_priority` | `priority`: `none`, `low`, `medium`, `high` or `urgent` |
+| `snooze` | exactly one of `snoozeMinutes` (1 to 525,600) or `untilNextReply: true`. A fixed `snoozeUntil` time is refused in a rule |
+| `add_note` | `content`, up to 5,000 characters |
+| `send_canned_reply` | `cannedResponseId` |
+| `set_team` | `teamId`, or empty to clear the team |
