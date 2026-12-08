@@ -45,6 +45,8 @@ const sidebars: SidebarsConfig = {
         'guides/CONVERSATION_INSIGHTS',
         'guides/MCP_SERVER',
         'API_REFERENCE',
+        'api/knowledge-base',
+        'api/webhooks',
       ],
     },
   ],
