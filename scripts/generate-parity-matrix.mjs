@@ -139,6 +139,38 @@ function platformGapsSection(manifests) {
   return lines.join('\n');
 }
 
+function scopeSection(manifests) {
+  const swift = manifests.find(({ data }) => data.sdk_id === 'swift')?.data;
+  const pending = swift?.pending_release
+    ? `\n> **Swift ${swift.pending_release} is pending release.** The Swift row above describes the SDK as it will be after ${swift.pending_release}, which is a breaking release on the \`fix/swift-sweep-2026-12-08\` branch of \`erghi-sdk-swift\`. What users can install today is the previously published version until ${swift.pending_release} is tagged.\n`
+    : '';
+  return `## Scope: what the SDKs cover
+${pending}
+**Assumption (founder can overrule):** the SDKs cover authentication, the visitor chat flow, the
+operator inbox (conversations, labels, notes, saved replies, contacts, notifications), insights,
+and webhook signature verification. Everything else on the platform is configured through the
+dashboard, the REST API or the Erghi MCP server, not through an SDK.
+
+### Not in the SDKs, and why
+
+| Area | Why it is not wrapped | Use instead |
+|---|---|---|
+| Billing and plans | Money-moving and owner-only; a customer app should not hold billing credentials | Dashboard, REST \`/api/v1/billing/*\`, Erghi MCP \`get_billing_plans\` |
+| Knowledge base / RAG | Content is managed by the workspace owner, not by app code | Dashboard, REST \`/api/ai/*\` (ai-service), Erghi MCP knowledge tools |
+| Integrations and action policies | Workspace configuration with security impact; JWT-only for API keys | Dashboard, REST, Erghi MCP integration and action-policy tools |
+| Branding and widget settings | Admin configuration, edited once in the dashboard | Dashboard, REST \`/api/v1/branding\`, Erghi MCP \`update_branding\` |
+| Teams, SLA policies, automations, business hours | Admin configuration | Dashboard, REST, Erghi MCP team, SLA and automation tools |
+| Webhook management | The management API exists (11 endpoints); SDKs only verify signatures | REST \`/api/v1/webhooks\`, Erghi MCP webhook tools |
+| SSO and two-factor | Interactive sign-in flows owned by the portal and GoTrue | Admin portal |
+| Channels (WhatsApp, Telegram, email, Slack, social connect) | OAuth and provider setup is browser-only | Dashboard, Erghi MCP channel tools |
+| Help articles and macros (create/edit) | Content authoring | Dashboard, REST; applying a macro is an agent route |
+
+The Erghi MCP server (\`ErghiPlatform/erghi-mcp\`) covers the configuration areas above for
+agents and scripts. If a customer needs one of these from a typed client, that is a new SDK
+feature request, not drift.
+`;
+}
+
 function tierTable(manifests) {
   const header = '| SDK | Tier | Last verified | Reason |';
   const sep = '|---|---|---|---|';
@@ -183,6 +215,7 @@ ${section('Workforce: agent status, routing, offers, reports (workspace/admin AP
 ${section('Social inbox: Facebook and Instagram connections, comments, report (workspace/admin API; visitor-side SDKs: —)', SOCIAL_COLS, manifests.filter(({ data }) => data.capabilities?.social_inbox), 'social_inbox')}
 ${realtimeSection(manifests)}
 ${platformGapsSection(manifests)}
+${scopeSection(manifests)}
 ## How to keep this honest
 
 1. When the platform API changes, update the affected SDK(s)' \`parity.json\` in the same PR —
