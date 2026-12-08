@@ -14,8 +14,8 @@ pnpm add @erghi-ai/sdk
 
 ## Quick Start
 
-Always set `apiUrl` to `https://api.erghi.ai`, and `wsUrl` too if you use real-time events. Both
-default to a local development server (`http://localhost:5000` and `ws://localhost:5002`).
+`apiUrl` defaults to `https://api.erghi.ai`, and the real-time hub URL (`wsUrl`) is derived from
+it. Set `apiUrl` only to point at a local or self-hosted stack.
 
 ### As your workspace, with an API key
 
@@ -250,28 +250,53 @@ client.on('conversation.resumed', async ({ conversationId }) => {
 
 ## Identity Verification & Webhooks (Server-Side)
 
-`generateIdentityHash` and `verifyWebhookSignature` are stateless helpers exported from the
-package root — they don't need an `ErghiClient` instance. Only call them from your backend;
-never ship your widget secret key or webhook secret to the browser.
+`createIdentityToken` and `verifyWebhookSignature` are stateless helpers exported from the
+package root; they don't need an `ErghiClient` instance. Only call them from your backend. Never
+ship your widget identity secret or webhook secret to the browser.
 
 ```typescript
-import { generateIdentityHash, verifyWebhookSignature } from '@erghi-ai/sdk';
+import { createIdentityToken, verifyWebhookSignature } from '@erghi-ai/sdk';
 
-// On your server, after the user logs in:
-const identityHash = generateIdentityHash(currentUser.id, process.env.ERGHI_WIDGET_SECRET!);
-// Send `identityHash` and `currentUser.id` to your frontend for use with the widget.
+// On your server, after the user logs in. The secret is the widget identity secret from the
+// dashboard, used as the WHOLE string exactly as shown, including its `whsec_` prefix.
+const identityToken = createIdentityToken(currentUser.id, process.env.ERGHI_WIDGET_SECRET!, {
+  expiresInSeconds: 3600,                      // the server rejects more than 24 hours
+  claims: { email: currentUser.email },        // becomes {{identity.email}}
+});
+// Hand `identityToken` to the widget (`data-identity-token` / `identityToken`) or to
+// `client.chat.createConversation(widgetId, {}, { identityToken })`.
 
-// In your webhook handler (use the raw body, not the parsed JSON):
+// In your webhook handler. Use the raw body, not the parsed JSON. Erghi signs deliveries with
+// the Standard Webhooks headers webhook-id, webhook-timestamp and webhook-signature.
 app.post('/webhooks/erghi', express.text({ type: '*/*' }), (req, res) => {
-  const signature = req.header('X-Erghi-Signature') ?? '';
-  if (!verifyWebhookSignature(req.body, signature, process.env.ERGHI_WEBHOOK_SECRET!)) {
+  if (!verifyWebhookSignature(req.body, req.headers, process.env.ERGHI_WEBHOOK_SECRET!)) {
     return res.status(401).send('Invalid signature');
   }
-
   const event = JSON.parse(req.body);
   // ... handle event
   res.sendStatus(200);
 });
+```
+
+`verifyWebhook(secret, headers, rawBody)` does the same check but throws a typed reason (bad
+signature, stale timestamp) instead of returning a boolean.
+
+`generateIdentityHash` is deprecated: the server verifies the JWT identity token, not an HMAC
+hash. It is kept so existing code compiles.
+
+## Widgets, knowledge base and webhooks
+
+```typescript
+const widget = await client.chat.createWidget({
+  name: 'Support', slug: 'support',
+  configuration: { allowedDomains: ['https://shop.example.com'] },
+});
+
+await client.knowledge.addDocument({ title: 'Returns', content: 'Returns are accepted within 30 days...' });
+const hits = await client.knowledge.search('refund policy');
+
+const hook = await client.webhooks.create({ url: 'https://example.com/hooks/erghi', eventTypes: ['conversation.created'] });
+// hook.secret (whsec_...) is returned once. Store it for verifyWebhookSignature.
 ```
 
 ## Workspace Management
@@ -434,11 +459,11 @@ const messages: PaginatedResponse<Message> = await client.chat.getMessages('conv
 
 ```typescript
 const client = new ErghiClient({
-  // API base URL (default: http://localhost:5000, a local development server)
+  // API base URL (default: https://api.erghi.ai)
   apiUrl: 'https://api.erghi.ai',
 
   // Real-time hub base URL; the client connects to {wsUrl}/hubs/chat
-  // (default: ws://localhost:5002, a local development server)
+  // (default: derived from apiUrl)
   wsUrl: 'https://api.erghi.ai',
 
   // An API key's client ID and secret, exchanged for a token automatically

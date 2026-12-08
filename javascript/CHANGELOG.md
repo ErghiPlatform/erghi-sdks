@@ -1,3 +1,14 @@
+## 3.0.0 (2026-12-08)
+
+BREAKING: the default `apiUrl` is now `https://api.erghi.ai` (it was `http://localhost:5000`), and the real-time hub URL `wsUrl` is derived from `apiUrl` (it was `ws://localhost:5002`). Code that relied on the implicit localhost default must now pass `apiUrl: 'http://localhost:5000'` (and `wsUrl`) explicitly. A trailing slash on either URL is trimmed. Code that already set `apiUrl` is unaffected, except that `wsUrl` now follows `apiUrl` when you do not set it.
+
+- New: `createIdentityToken(subject, secret, { expiresInSeconds, claims })` signs the JWT identity token the server verifies. The secret is the widget identity secret used as the whole string, including `whsec_`.
+- Deprecated: `generateIdentityHash` (the server verifies JWT identity tokens, not HMAC hashes). Still exported.
+- Fix: `verifyWebhookSignature(rawBody, headers, secret)` now verifies the real Standard Webhooks signature (`webhook-id`, `webhook-timestamp`, `webhook-signature`, `v1,` + base64 HMAC-SHA256 of `{id}.{timestamp}.{body}`, key = base64 bytes after `whsec_`). The old `(payload, signatureString, secret)` form still runs the old body-only check but is deprecated; the server never sends that header.
+- New: `client.knowledge` (`addDocument`, `search`, `listDocuments`), `client.webhooks` (`create` returns the one-time `whsec_` secret, `list`, `eventTypes`), and typed `WidgetConfiguration` (including `allowedDomains`) on `createWidget`.
+- `Message.senderId` is optional (the visitor surface returns null for agents).
+- README: Identity and webhooks section rewritten to the token flow.
+
 ## 2.5.0 (2026-12-08)
 
 - Fix: API-key clients now use the key-capable routes where the platform has them: `contacts.list/get/update` use `/api/v1/agent/contacts`, and conversation labels (get, add, remove) and notes (list, create) use the agent conversation routes. A client that holds a visitor token keeps acting as that visitor. Calls the platform restricts to a signed-in teammate (`markAsRead`, `setConversationLabels`, contact block, unblock, erase, notes and merge) are documented as teammate-only, and `contacts.list({ blocked })` with an API key throws `ErghiError` with code `BLOCKED_FILTER_NOT_SUPPORTED_FOR_API_KEYS` instead of a confusing 403.

@@ -7,3 +7,4 @@ export * from './contacts';
 export * from './replyEngines';
 export * from './workforce';
 export * from './social';
+export * from './platform';
