@@ -1,3 +1,13 @@
+## 3.0.0 (2026-12-08)
+
+BREAKING: the default `api_url` is now `https://api.erghi.ai` (it was `http://localhost:5000`), and `ws_url` defaults to `None`, meaning derived from `api_url` (it was `ws://localhost:5002`). `http(s)` hub URLs are accepted and connected as `ws(s)`. Code that relied on the implicit localhost default must pass `api_url="http://localhost:5000"` explicitly.
+
+- New: `create_identity_token(subject, secret, expires_in_seconds=, claims=)` signs the JWT identity token the server verifies (secret used as the whole string, including `whsec_`).
+- Deprecated: `generate_identity_hash` (emits `DeprecationWarning`; the server verifies JWTs, not HMAC hashes).
+- Fix: `verify_webhook_signature(raw_body, headers, secret)` verifies the real Standard Webhooks signature (`webhook-id`, `webhook-timestamp`, `webhook-signature`). The old `(payload, signature_string, secret)` form still works but is deprecated and warns; the server never sends that header.
+- New: `client.chat.create_widget(name, slug, allowed_domains=...)`, `client.knowledge` (`add_document`, `search`, `list_documents`), `client.webhooks` (`create` returns the one-time `whsec_` secret, `list`, `event_types`).
+- `Message.sender_id` stays optional (null on the visitor surface).
+
 ## 2.5.0 (2026-12-08)
 
 - Fix: a visitor client now works. `chat.create_conversation()` keeps the per-conversation `visitorToken` the platform returns and sends it as `X-Visitor-Token` on every later call for that conversation (get, messages, send, attachments, voice, heartbeat). Before this, every call after creation answered 401 "A valid visitor token is required for this conversation". `Conversation.visitor_token` is new (hidden from `repr`). To resume a conversation after a restart, store the token and call `client.set_visitor_token(conversation_id, token)`; `get_visitor_token` and `clear_visitor_token` are also available. A client that holds a conversation's token acts as that visitor; a client with only a client id and secret keeps using the agent routes.

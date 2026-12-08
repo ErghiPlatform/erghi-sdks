@@ -71,12 +71,36 @@ class ChatResource:
         )
         return ConversationPage.model_validate(response.json())
 
+    async def create_widget(
+        self,
+        name: str,
+        slug: str,
+        *,
+        allowed_domains: list[str] | None = None,
+        configuration: dict | None = None,
+    ) -> dict:
+        """Create a widget (POST /api/widgets). ``allowed_domains`` lists the origins
+        allowed to embed it, e.g. ``["https://shop.example.com"]``; omit for any site."""
+        config = dict(configuration or {})
+        if allowed_domains is not None:
+            config["allowedDomains"] = allowed_domains
+        body: dict = {"name": name, "slug": slug}
+        if config:
+            body["configuration"] = config
+        response = await self.client.request("POST", "/api/widgets", json=body)
+        return dict(response.json())
+
     async def create_conversation(
         self,
         widget_id: str,
         metadata: dict[str, Any] | None = None,
+        *,
+        identity_token: str | None = None,
     ) -> Conversation:
         """Create a new conversation.
+
+        ``identity_token`` is the JWT from ``create_identity_token`` (signed on your server); it
+        marks the visitor as a verified user.
 
         The response carries the conversation's visitor token. The client keeps it and sends it as
         ``X-Visitor-Token`` on this conversation's later calls (``get_conversation``,
@@ -87,6 +111,8 @@ class ChatResource:
         payload = {"widgetId": widget_id, "metadata": metadata}
         if getattr(self.client, "visitor_id", None):
             payload["visitorId"] = self.client.visitor_id
+        if identity_token:
+            payload["identityToken"] = identity_token
 
         response = await self.client.request(
             "POST",
