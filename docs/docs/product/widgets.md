@@ -138,7 +138,7 @@ act on that person's own data through your [API integrations](./integrations.md)
 pretend to be someone else.
 
 1. Copy the **identity verification secret** from **Deploy → API integrations**. Keep it on your
-   server only.
+   server only. It starts with `whsec_`. Use the whole string, including `whsec_`, as the signing key: do not strip the prefix or base64-decode it.
 2. On your server, sign a JWT for the signed-in user with that secret (HS256, HS384 or HS512). It
    must contain `sub` (the user's ID in your system) and `exp`, at most 24 hours ahead.
 3. Pass it to the widget with `identityToken` or `setIdentityToken(jwt)`.
@@ -151,6 +151,7 @@ Rules:
   working until your app sends a fresh token. Mint one per session.
 - The claims (other than `exp`, `iat`, `nbf`, `iss`, `aud`, `jti`) must stay under 4,096 characters.
 - A token for a different user is refused for an existing conversation.
+- If the token is invalid or expired (wrong secret, bad signature, no `exp`, `exp` too far ahead, no `sub`), the server answers `401` with `Invalid or expired identity token.` and does not create a conversation. The widget is being changed to fall back to an anonymous chat and log a console warning instead of failing; until that ships, treat a failed start as a sign your token is wrong.
 
 Never create the token in browser or app code. Anyone who has the secret can sign in as any of your
 users.

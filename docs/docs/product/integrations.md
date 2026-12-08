@@ -79,6 +79,8 @@ workspace.
 
 ### Events
 
+These are the events you can subscribe an endpoint to. `GET /api/v1/webhooks/event-types` returns the live list. Asking for any other name, including `webhook.test`, returns `400` with "Unknown event type".
+
 | Group | Events |
 |---|---|
 | Conversations | `conversation.created`, `conversation.queued` (waiting for a person), `conversation.assigned`, `conversation.unassigned`, `conversation.team_changed`, `conversation.priority_changed`, `conversation.labels_changed`, `conversation.snoozed`, `conversation.unsnoozed`, `conversation.closed`, `conversation.reopened` |
@@ -88,7 +90,6 @@ workspace.
 | Satisfaction | `csat.submitted` |
 | Agents | `agent.status_changed` |
 | Social | `social.comment.received`, `social.comment.replied`, `social.comment.hidden`, `social.connection.needs_reauth` |
-| Testing | `webhook.test`, sent by **Send test event** |
 
 Every body has the same envelope, with snake_case fields:
 
@@ -105,6 +106,17 @@ Every body has the same envelope, with snake_case fields:
 
 Within one `api_version`, fields are only added, never removed or renamed.
 
+### Endpoint URL rules
+
+Erghi's servers call your URL, so it must be reachable from the public internet:
+
+- It must start with `https://` and use the standard port 443. A URL with another port, plain `http://`, a username or password, or no `https://` is refused with `400`.
+- The host must be a public domain name. IP addresses, single-word hosts such as `localhost`, internal names and Erghi's own domains are refused, and at send time a name that resolves to a private address is not called.
+- Redirects are not followed.
+- To test from your laptop, expose your local server with a tunnel that gives you a public `https://` address on port 443 (for example ngrok or cloudflared) and use that address.
+
+**Send test event** sends a `webhook.test` event to that one endpoint right away and shows how it answered. It is not one of the events you subscribe to, and it is sent even if the endpoint is not subscribed to anything else. The body it sends is stored with the delivery, so you can read it back with `GET /api/v1/webhooks/deliveries/{id}`; the list endpoints leave `payload` as `null`.
+
 ### Verifying requests
 
 Every request is signed with the endpoint's signing secret, following
@@ -119,7 +131,7 @@ or use the helper in the JavaScript SDK:
 import { verifyWebhook } from '@erghi-ai/sdk';
 
 app.post('/erghi-webhook', express.raw({ type: 'application/json' }), (req, res) => {
-  verifyWebhook(process.env.ERGHI_WEBHOOK_SECRET!, req.headers, req.body); // throws if invalid
+  verifyWebhook(process.env.ERGHI_WEBHOOK_SECRET, req.headers, req.body); // throws if invalid
   const event = JSON.parse(req.body.toString('utf8'));
   // handle event.type …
   res.sendStatus(200);

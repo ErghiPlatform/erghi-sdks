@@ -257,6 +257,22 @@ its JavaScript API rather than calling these routes yourself.
 When your workspace has used its monthly conversations, starting a new one answers `402` with
 `"error": "CONVERSATION_LIMIT_REACHED"`.
 
+### Visitor identity
+
+To tell Erghi who a signed-in visitor is, your backend signs a JWT with the workspace's identity secret
+(**Deploy → API integrations**; it starts with `whsec_`, and the whole string, prefix included, is the HS256 key).
+The token needs `sub` (your user's id) and `exp` at most 24 hours ahead. See
+[Signed-in visitors](./product/widgets.md#signed-in-visitors) for the rules.
+
+| Call | Auth | Purpose | Success | Errors |
+|---|---|---|---|---|
+| `POST /api/conversations` with `identityToken` in the body (next to `widgetId`; `visitorId`, `metadata` and `campaignId` are optional) | none | Start a conversation as the verified user | `200` with the conversation; `visitorToken` is returned only here | `401 {"error":"Invalid or expired identity token."}` and no conversation is created |
+| `POST /api/conversations/identity` `{ "widgetId", "jwtToken" }` | none | Verify a token and get the visitor record | `{ visitorId, externalId, email, name }` | `404` widget not found or inactive; `401 {"error":"Invalid or expired JWT."}`; `400` valid token but unusable (no `sub`, claims over 4,096 characters) |
+| `POST /api/conversations/{id}/identity-token` `{ "identityToken" }` with the `X-Visitor-Token` header | visitor token | Attach an identity to a conversation already started anonymously | `{ verified: true, externalId }` | `400` missing token; `401` invalid or expired token; `409` the conversation already belongs to a different user |
+
+A bad token never silently downgrades on the server: it is a `401`. The widget is being changed to fall back to an
+anonymous chat with a console warning; check the widget's behaviour before relying on either.
+
 ## Insights
 
 Topic, sentiment and outcome of finished conversations. See [Conversation Insights](./guides/CONVERSATION_INSIGHTS.md) for what the fields mean and how they are produced.
@@ -394,6 +410,15 @@ Labels, private notes, saved replies, contacts and notifications. Full guide, pe
 | `GET` `POST` `PUT` `DELETE` `/api/v1/contacts/{id}/notes[/{noteId}]` | `view_conversations` | same author rules as conversation notes |
 | `GET` `/api/v1/notifications`, `/unread-count`; `POST` `/{id}/read`, `/read-all` | signed-in member | per member |
 | `GET` `/api/v1/team/mentionable` | `view_conversations` | |
+
+## Knowledge base responses are snake_case
+
+The `/api/v1/rag/*` routes (policy `ConfigureAi`, so the `configure_ai` scope for an API key) pass the AI service's
+answer through unchanged, so their response bodies use snake_case field names, unlike most of this API, which is
+camelCase. Requests that this API reads itself (for example `POST /api/v1/rag/documents/ingest` with `title`,
+`content`, optional `source` and `kind`; `GET /api/v1/rag/search?query=...`) are validated first: a missing `title`,
+`content` or `query` is `400 {"error":"... is required."}`. If the AI service cannot be reached the answer is
+`502 {"error":"AI service unavailable."}`. The full route list is on the knowledge base page of the per-area reference.
 
 ## Webhooks
 
