@@ -49,6 +49,8 @@ const sidebars: SidebarsConfig = {
         'api/webhooks',
         'api/widgets-campaigns-branding',
         'api/contacts',
+        'api/integrations',
+        'api/action-policies',
       ],
     },
   ],
