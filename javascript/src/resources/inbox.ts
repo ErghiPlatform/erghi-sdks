@@ -31,6 +31,14 @@ export class InboxResource {
     return this.client.getHttpClient();
   }
 
+  /** One conversation's path. An API key uses the key endpoints (`chat:read` / `chat:write`), a
+   * signed-in teammate the member endpoints. */
+  private conv(conversationId: string): string {
+    return this.client.usesClientCredentials()
+      ? `/api/v1/agent/conversations/${seg(conversationId)}`
+      : `/api/v1/conversations/${seg(conversationId)}`;
+  }
+
   // -- Labels ---------------------------------------------------------------
 
   /** The workspace's labels and the per-workspace limit. */
@@ -53,46 +61,54 @@ export class InboxResource {
     await this.http.delete(`/api/v1/conversation-labels/${seg(labelId)}`);
   }
 
-  /** The labels on one conversation. */
+  /** The labels on one conversation (API key: `chat:read`). */
   async getConversationLabels(conversationId: string): Promise<ConversationLabel[]> {
-    return (await this.http.get<ConversationLabel[]>(`/api/v1/conversations/${seg(conversationId)}/labels`)).data;
+    return (await this.http.get<ConversationLabel[]>(`${this.conv(conversationId)}/labels`)).data;
   }
 
-  /** Replaces the conversation's labels with exactly `labelIds`. Returns the new set. */
+  /**
+   * Replaces the conversation's labels with exactly `labelIds`. Returns the new set. Teammate token
+   * only: there is no key endpoint (an API key gets 403); with an API key use `addConversationLabel`
+   * / `removeConversationLabel`.
+   */
   async setConversationLabels(conversationId: string, labelIds: string[]): Promise<ConversationLabel[]> {
     return (
       await this.http.put<ConversationLabel[]>(`/api/v1/conversations/${seg(conversationId)}/labels`, { labelIds })
     ).data;
   }
 
-  /** Adds one label (a no-op if already present). Returns the conversation's labels. */
+  /** Adds one label (a no-op if already present). Returns the conversation's labels (API key: `chat:write`). */
   async addConversationLabel(conversationId: string, labelId: string): Promise<ConversationLabel[]> {
     return (
       await this.http.post<ConversationLabel[]>(
-        `/api/v1/conversations/${seg(conversationId)}/labels/${seg(labelId)}`,
+        `${this.conv(conversationId)}/labels/${seg(labelId)}`,
       )
     ).data;
   }
 
-  /** Removes one label (a no-op if absent). Returns the conversation's labels. */
+  /** Removes one label (a no-op if absent). Returns the conversation's labels (API key: `chat:write`). */
   async removeConversationLabel(conversationId: string, labelId: string): Promise<ConversationLabel[]> {
     return (
       await this.http.delete<ConversationLabel[]>(
-        `/api/v1/conversations/${seg(conversationId)}/labels/${seg(labelId)}`,
+        `${this.conv(conversationId)}/labels/${seg(labelId)}`,
       )
     ).data;
   }
 
   // -- Conversation notes ---------------------------------------------------
 
+  /** API key: `chat:read`. */
   async listNotes(conversationId: string): Promise<ConversationNote[]> {
-    return (await this.http.get<ConversationNote[]>(`/api/v1/conversations/${seg(conversationId)}/notes`)).data;
+    return (await this.http.get<ConversationNote[]>(`${this.conv(conversationId)}/notes`)).data;
   }
 
-  /** Needs a member token (API keys get 403). `mentionedUserIds` requires platform PR #256. */
+  /**
+   * Adds an internal note. An API key (`chat:write`) can add one too; it is authored by the key and
+   * cannot be edited or deleted through a key. `mentionedUserIds` requires platform PR #256.
+   */
   async createNote(conversationId: string, request: SaveConversationNoteRequest): Promise<ConversationNote> {
     return (
-      await this.http.post<ConversationNote>(`/api/v1/conversations/${seg(conversationId)}/notes`, request)
+      await this.http.post<ConversationNote>(`${this.conv(conversationId)}/notes`, request)
     ).data;
   }
 

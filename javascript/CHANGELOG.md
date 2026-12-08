@@ -1,3 +1,9 @@
+## 2.5.0 (2026-12-08)
+
+- Fix: API-key clients now use the key-capable routes where the platform has them: `contacts.list/get/update` use `/api/v1/agent/contacts`, and conversation labels (get, add, remove) and notes (list, create) use the agent conversation routes. A client that holds a visitor token keeps acting as that visitor. Calls the platform restricts to a signed-in teammate (`markAsRead`, `setConversationLabels`, contact block, unblock, erase, notes and merge) are documented as teammate-only, and `contacts.list({ blocked })` with an API key throws `ErghiError` with code `BLOCKED_FILTER_NOT_SUPPORTED_FOR_API_KEYS` instead of a confusing 403.
+- Fix: `release-npm.yml` now names the `@erghi-ai/*` packages (it still said `@erghi/*`). Repo tooling only; no change to the published package.
+
+
 ## 2.4.0 (2026-11-24)
 
 - New: contact merge on `client.contacts`: `listMergeSuggestions()` (pairs that share a verified email or phone number, never a name; at most 100), `merge(targetContactId, sourceContactId)` and `dismissMergeSuggestion(contactAId, contactBId)`. `merge` is **irreversible**: the source contact's conversations, notes and channel identities move to the target, and the source contact is deleted. It needs a signed-in teammate's token with `manage_contacts` who can see every conversation; a teammate limited to some inboxes gets 403 `contact_out_of_scope`, and an API key gets 403 (`manage_contacts` is never grantable to a key). A conflict answers 409 with `error.details.code` `merge_conflicting_identities`. New types `MergeContact`, `ContactMergeSuggestion`, `ContactMergeResult`. Needs the platform release that adds these routes (the Erghi deploy planned for 1 December); an older platform answers 404.

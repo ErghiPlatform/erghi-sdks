@@ -5,7 +5,7 @@
   "display_name": "JavaScript / TypeScript",
   "tier": "active",
   "tier_reason": "Canonical HTTP+realtime client. Every other SDK either wraps this one (react) or ports its wire contract (dotnet/python/flutter/angular).",
-  "last_verified_against_api": "2026-11-23",
+  "last_verified_against_api": "2026-12-08",
   "last_verified_by": "workforce and social-inbox wrappers diffed against the Erghi controller source and request models, plus per-SDK wire tests",
   "verification_method": "Read javascript/src/resources/*.ts directly against erghi-conversation-api controllers.",
   "capabilities": {
@@ -81,11 +81,11 @@
     },
     "rag": {
       "supported": false,
-      "note": "No RAG resource client anywhere in this SDK. Platform has one (Erghi/Erghi.Conversation/Api/Controllers/RagController.cs) that no SDK wraps yet -- this is a platform-wide gap, not JS-specific drift."
+      "note": "No RAG resource client anywhere in this SDK. Platform has one (Erghi/Erghi.Conversation/Api/Controllers/RagController.cs) that no SDK wraps yet -- a platform-wide scope decision, see 'Not in the SDKs, and why' below, not JS-specific drift."
     },
     "webhooks": {
       "supported": false,
-      "note": "No customer-facing outbound webhook registration API exists on the platform yet (only inbound provider webhooks like Telegram). Nothing to wrap."
+      "note": "The platform has a webhook management API (WebhooksController: create, list, get, update, delete, rotate secret, send test, deliveries, retry, event types; 11 endpoints) that no SDK wraps. The SDKs only help you verify signatures on payloads you receive (reply-engine webhooks). Use the REST API or the Erghi MCP server to manage webhooks. See 'Not in the SDKs, and why' below."
     },
     "reply_engine": {
       "admin": true,

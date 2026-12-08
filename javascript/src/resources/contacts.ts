@@ -1,4 +1,5 @@
 import { ErghiClient } from '../client';
+import { ErghiError } from '../errors';
 import {
   ContactDetail,
   ContactEraseResult,
@@ -23,6 +24,11 @@ const seg = (id: string) => encodeURIComponent(id);
  * Merging needs a signed-in teammate's token with `manage_contacts` who can see every
  * conversation (a teammate limited to some inboxes gets 403 `contact_out_of_scope`). API keys get
  * 403: `manage_contacts` is never grantable to a key.
+ *
+ * With an API key (`clientId` + `clientSecret`), `list`, `get` and `update` use the key endpoints
+ * (`/api/v1/agent/contacts`) and need the `contacts:read` / `contacts:write` scopes; they have no
+ * `blocked` filter. Every other method here (block, unblock, erase, notes, merge) is closed to keys
+ * and answers 403: use a signed-in teammate's token for those.
  */
 export class ContactsResource {
   constructor(private client: ErghiClient) {}
@@ -31,22 +37,34 @@ export class ContactsResource {
     return this.client.getHttpClient();
   }
 
+  private get base(): string {
+    return this.client.usesClientCredentials() ? '/api/v1/agent/contacts' : '/api/v1/contacts';
+  }
+
+  /** With an API key this needs `contacts:read`, and `blocked` is not supported. */
   async list(params: ContactListParams = {}): Promise<ContactPage> {
+    if (params.blocked !== undefined && this.client.usesClientCredentials()) {
+      throw new ErghiError(
+        "The blocked filter is not available with an API key; use a signed-in teammate's token",
+        'BLOCKED_FILTER_NOT_SUPPORTED_FOR_API_KEYS'
+      );
+    }
     const query: Record<string, string | number | boolean> = {};
     if (params.search) query.search = params.search;
     if (params.blocked !== undefined) query.blocked = params.blocked;
     if (params.page !== undefined) query.page = params.page;
     if (params.pageSize !== undefined) query.pageSize = params.pageSize;
-    return (await this.http.get<ContactPage>('/api/v1/contacts', { params: query })).data;
+    return (await this.http.get<ContactPage>(this.base, { params: query })).data;
   }
 
+  /** With an API key this needs `contacts:read`. */
   async get(contactId: string): Promise<ContactDetail> {
-    return (await this.http.get<ContactDetail>(`/api/v1/contacts/${seg(contactId)}`)).data;
+    return (await this.http.get<ContactDetail>(`${this.base}/${seg(contactId)}`)).data;
   }
 
-  /** Needs `manage_contacts`. Omitted fields are unchanged; an empty string clears a field. */
+  /** Needs `manage_contacts` (an API key: `contacts:write`). Omitted fields are unchanged; an empty string clears a field. */
   async update(contactId: string, request: UpdateContactRequest): Promise<ContactDetail> {
-    return (await this.http.patch<ContactDetail>(`/api/v1/contacts/${seg(contactId)}`, request)).data;
+    return (await this.http.patch<ContactDetail>(`${this.base}/${seg(contactId)}`, request)).data;
   }
 
   /** Needs `manage_contacts`. Stops the contact starting new conversations. */
