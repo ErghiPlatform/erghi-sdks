@@ -39,11 +39,13 @@ requireVerifiedIdentity, argumentRules }`.
 - `requiredSteps`: at most 20, each with a different `key` (lowercase snake_case, up to 64 characters), a
   `blockMessage` (required, up to 500 characters) and at least one entry in `prerequisiteOperationIds` (the calls that
   complete the step). A protected operation cannot be its own step's prerequisite.
-  Optional per step: `validForMinutes` (1 up to the allowed maximum), `singleUse`, `successWhen` (`{ path, equals }`,
+  Optional per step: `validForMinutes` (1 to 1,440), `singleUse`, `successWhen` (`{ path, equals }`,
   a dotted field path in the prerequisite's JSON response) and `target` (`{ argument, from }`, where `from` is
   `arguments.<path>` or `response.<path>` of the prerequisite call).
 - `argumentRules`: `{ argument, equals }`, where `equals` is a literal or a template such as `{{identity.*}}`,
   `{{metadata.*}}` or `{{conversation.id}}`. A missing argument or an unresolvable template is refused.
 
-Not verified in this pass: the maximum for `validForMinutes`, the maximum number of argument rules, and the response
-shape of the `stats` entries.
+Also: `validForMinutes` is 1 to 1,440 (24 hours; also the default), a policy has at most 20 argument rules, and each `stats`
+entry is `{ policyKey, allowed, blocked, blockedBySteps }` (`blockedBySteps` maps a step key to how often it blocked).
+`operations/{operationId}/fields` returns `{ operationId, arguments, response, sampledCalls }`, empty until the operation
+has been called successfully once.
