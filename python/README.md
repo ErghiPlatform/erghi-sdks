@@ -384,11 +384,11 @@ reveal_type(user)  # Revealed type is "User"
 
 ```python
 client = ErghiClient(
-    # API base URL (default: http://localhost:5000, a local development server)
+    # API base URL (default: https://api.erghi.ai; use http://localhost:5080 for the local Docker stack)
     api_url="https://api.erghi.ai",
 
     # Real-time hub base URL; the client connects to {ws_url}/hubs/chat
-    # (default: ws://localhost:5002, a local development server)
+    # (default: derived from api_url)
     ws_url="wss://api.erghi.ai",
 
     # An API key's client ID and secret, exchanged for a token automatically

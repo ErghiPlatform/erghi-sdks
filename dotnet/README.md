@@ -35,8 +35,8 @@ Install-Package Erghi.SDK
 
 ## Quick Start
 
-Always set `ApiUrl` to `https://api.erghi.ai`. It defaults to a local development server
-(`http://localhost:5000`). The real-time hub URL is derived from it (`{ApiUrl}/hubs/chat`).
+`ApiUrl` defaults to `https://api.erghi.ai`; set it only for a local or self-hosted stack
+(for example `http://localhost:5080`). The real-time hub URL is derived from it (`{ApiUrl}/hubs/chat`).
 
 ### As your workspace, with an API key
 
@@ -92,7 +92,7 @@ platform ignores. Use `ClientId` and `ClientSecret`, or `AccessToken`.
 ```csharp
 var config = new ErghiConfig
 {
-    // Base URL of the Erghi API gateway (default: http://localhost:5000, a local development server)
+    // Base URL of the Erghi API gateway (default: https://api.erghi.ai; use http://localhost:5080 for the local Docker stack)
     ApiUrl = "https://api.erghi.ai",
 
     // Optional: override SignalR hub URL (derived from ApiUrl when not set)
