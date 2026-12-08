@@ -351,6 +351,16 @@ class M2MHttpClient extends http.BaseClient {
       }
     }
 
+    // The resources build their headers before this runs, so a first call made with only a client id
+    // and secret had no token yet. Add it now that the lazy sign-in above has produced one.
+    final token = auth?.accessToken;
+    if (token != null &&
+        config.clientId != null &&
+        config.clientSecret != null &&
+        !request.headers.containsKey('Authorization')) {
+      request.headers['Authorization'] = 'Bearer $token';
+    }
+
     if (config.workspaceId != null) {
       request.headers['X-Workspace-Id'] = config.workspaceId!;
     }
