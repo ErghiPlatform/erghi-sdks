@@ -33,17 +33,17 @@ or rating AI replies with thumbs up or down, is under **Chat features** in the s
 on every page where the widget should appear:
 
 ```html
-<script
-  src="https://chat.erghi.ai/widget.js"
-  data-widget-id="your-widget-id"
-  async
-></script>
+<script src="https://chat.erghi.ai/widget.js" data-widget-id="your-widget-id" data-api-url="https://api.erghi.ai"></script>
 ```
+
+This is exactly what **Get Code** produces, with your widget's ID. Keep `data-api-url`: the script
+sends its requests to the address in that attribute and, without it, falls back to
+`http://localhost:5080`, so on your site the chat would not connect.
 
 Saved changes in the admin app reach your site within about a minute. You don't need to change the
 snippet.
 
-On Shopify, use the [Erghi app for Shopify](./channels.md#shopify) instead.
+A Shopify app is [coming soon](./channels.md#shopify); until then, paste the snippet into your theme.
 
 ### Script tag options
 
@@ -53,6 +53,7 @@ An invalid value is ignored.
 | Attribute | Description |
 |---|---|
 | `data-widget-id` | Required. Your widget's ID. |
+| `data-api-url` | The API address, `https://api.erghi.ai`. Included in the snippet from **Get Code**. |
 | `data-primary-color` | Hex colour, `#abc` or `#aabbcc`. |
 | `data-theme` | `light`, `dark` or `auto` (follows the visitor's system setting). |
 | `data-position` | `bottom-right` or `bottom-left`. |
@@ -90,6 +91,7 @@ handlers for a mobile app's web view), create the widget yourself instead. Load 
 <script>
   const widget = new ErghiWidget({
     widgetId: 'your-widget-id',
+    apiUrl: 'https://api.erghi.ai',
     identityToken: tokenFromYourServer,
     onAction: (action) => { /* see below */ },
   });
@@ -102,6 +104,32 @@ The widget is also on npm as [`@erghi-ai/widget`](https://www.npmjs.com/package/
 The widget also sends window events you can listen to: `erghi:action` (a reply button was tapped),
 `erghi:identity-expired` (your identity token was rejected; send a fresh one) and
 `erghi:context-required` (your integrations need fresh secure values).
+
+## Content Security Policy
+
+If your site sends a strict `Content-Security-Policy`, allow what the widget loads and calls. These
+are the directives it needs, taken from the widget's source:
+
+| Directive | Allow | Why |
+|---|---|---|
+| `script-src` | `https://chat.erghi.ai` | The `widget.js` script. |
+| `connect-src` | `https://api.erghi.ai wss://api.erghi.ai` | The widget's requests (widget settings, translations, messages, uploads, voice notes) and its live connection, a SignalR WebSocket to `/hubs/visitor`. If the WebSocket is blocked, SignalR's HTTPS fallbacks use the same origin. |
+| `style-src` | `'unsafe-inline'` | The widget adds its styles in a `<style>` element inside its own Shadow DOM. Without this the bubble appears unstyled. |
+| `img-src` | `https:` | Your logo (an `https` address, which can be the file you uploaded, served from `api.erghi.ai`) and, with product cards on, product images from `cdn.shopify.com` or your own store's host. |
+
+A policy that satisfies all of these, if you start from `default-src 'self'`:
+
+```text
+script-src 'self' https://chat.erghi.ai;
+connect-src 'self' https://api.erghi.ai wss://api.erghi.ai;
+style-src 'self' 'unsafe-inline';
+img-src 'self' https:;
+```
+
+The widget does not load fonts, frames or media files, so it needs no `font-src`, `frame-src` or
+`media-src`. Attachments show as file names, and the message sound is generated in the browser. Voice notes
+use the microphone, which is a browser permission (and a `Permissions-Policy: microphone` header if you
+set one), not a CSP directive; the recording is uploaded through the `connect-src` origin above.
 
 ## Signed-in visitors
 

@@ -69,11 +69,7 @@ Copy the embed code from **Deploy → Widgets → Get Code** and paste it into y
 HTML just before `</body>`:
 
 ```html
-<script
-  src="https://chat.erghi.ai/widget.js"
-  data-widget-id="your-widget-id"
-  async
-></script>
+<script src="https://chat.erghi.ai/widget.js" data-widget-id="your-widget-id" data-api-url="https://api.erghi.ai"></script>
 ```
 
 The chat bubble appears on your site. Send it a message: the conversation shows up in
