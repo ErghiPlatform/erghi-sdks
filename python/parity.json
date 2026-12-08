@@ -5,7 +5,7 @@
   "display_name": "Python",
   "tier": "active",
   "tier_reason": "Full independent client, near-1:1 parity with javascript on auth+chat.",
-  "last_verified_against_api": "2026-11-23",
+  "last_verified_against_api": "2026-12-08",
   "last_verified_by": "workforce and social-inbox wrappers diffed against the Erghi controller source and request models, plus per-SDK wire tests",
   "verification_method": "Read python/erghi/resources/*.py directly.",
   "capabilities": {

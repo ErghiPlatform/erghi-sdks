@@ -6,6 +6,7 @@ import builtins
 from typing import TYPE_CHECKING, Any
 from urllib.parse import quote
 
+from ..errors import ErghiError
 from ..types import (
     ContactDetail,
     ContactEraseResult,
@@ -30,6 +31,12 @@ class ContactsResource:
     token. Reading needs ``view_conversations``; update, block, unblock and erase need
     ``manage_contacts``. An API key can read contact notes but cannot author them.
 
+    **API keys (client_id + client_secret):** ``list``, ``get`` and ``update`` go to the key
+    endpoints (``/api/v1/agent/contacts``) and need the ``contacts:read`` / ``contacts:write``
+    scopes. They have no ``blocked`` filter, and ``get`` has no per-contact list of notes. Every
+    other method here (block, unblock, erase, notes, merge) is closed to keys and answers 403;
+    use a signed-in teammate's access token for those.
+
     Merging needs a signed-in teammate's token with ``manage_contacts`` who can see every
     conversation (a teammate limited to some inboxes gets 403 ``contact_out_of_scope``). API keys
     get 403: ``manage_contacts`` is never grantable to a key.
@@ -46,7 +53,16 @@ class ContactsResource:
         page: int | None = None,
         page_size: int | None = None,
     ) -> ContactPage:
-        """Search matches name, email, phone or external id. ``page_size`` is capped at 100."""
+        """Search matches name, email, phone or external id. ``page_size`` is capped at 100.
+
+        With an API key this needs ``contacts:read`` and ``blocked`` is not supported.
+        """
+        if self.client.uses_client_credentials() and blocked is not None:
+            raise ErghiError(
+                "The blocked filter is not available with an API key; "
+                "use a signed-in teammate's token",
+                "BLOCKED_FILTER_NOT_SUPPORTED_FOR_API_KEYS",
+            )
         params: dict[str, Any] = {}
         if search:
             params["search"] = search
@@ -56,11 +72,18 @@ class ContactsResource:
             params["page"] = page
         if page_size is not None:
             params["pageSize"] = page_size
-        response = await self.client.request("GET", "/api/v1/contacts", params=params)
+        response = await self.client.request("GET", f"{self._base}", params=params)
         return ContactPage.model_validate(response.json())
 
+    @property
+    def _base(self) -> str:
+        if self.client.uses_client_credentials():
+            return "/api/v1/agent/contacts"
+        return "/api/v1/contacts"
+
     async def get(self, contact_id: str) -> ContactDetail:
-        response = await self.client.request("GET", f"/api/v1/contacts/{_seg(contact_id)}")
+        """With an API key this needs ``contacts:read``."""
+        response = await self.client.request("GET", f"{self._base}/{_seg(contact_id)}")
         return ContactDetail.model_validate(response.json())
 
     async def update(
@@ -71,7 +94,8 @@ class ContactsResource:
         email: str | None = None,
         phone: str | None = None,
     ) -> ContactDetail:
-        """Needs ``manage_contacts``. Omitted fields are unchanged; an empty string clears one."""
+        """Needs ``manage_contacts`` (an API key: ``contacts:write``). Omitted fields are
+        unchanged; an empty string clears one."""
         body: dict[str, Any] = {}
         if name is not None:
             body["name"] = name
@@ -79,9 +103,7 @@ class ContactsResource:
             body["email"] = email
         if phone is not None:
             body["phone"] = phone
-        response = await self.client.request(
-            "PATCH", f"/api/v1/contacts/{_seg(contact_id)}", json=body
-        )
+        response = await self.client.request("PATCH", f"{self._base}/{_seg(contact_id)}", json=body)
         return ContactDetail.model_validate(response.json())
 
     async def block(self, contact_id: str) -> None:

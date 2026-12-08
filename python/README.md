@@ -123,6 +123,26 @@ conversation = await client.chat.create_conversation(
 )
 ```
 
+### Chatting as the end user (visitor)
+
+`create_conversation` returns a per-conversation `visitor_token` and the client keeps it. Every
+later call for that conversation (messages, attachments, voice) sends it as `X-Visitor-Token`
+automatically. To resume after a restart, persist `conversation.id` and `conversation.visitor_token`
+yourself and call `client.set_visitor_token(conversation_id, token)`.
+
+```python
+client = ErghiClient(api_url="https://api.erghi.ai")  # no credentials
+conv = await client.chat.create_conversation(widget_id="widget-id")
+await client.chat.send_message(conv.id, content="When is my next payout?")
+page = await client.chat.get_messages(conv.id)
+```
+
+`close_conversation` and `mark_as_read` are operator calls: use a teammate's access token (an API key
+works for everything except `mark_as_read`). With an API key, `chat`, `contacts` (list, get, update)
+and the conversation labels and notes calls use the key-capable `/api/v1/agent/*` routes. Contact
+block, unblock, erase, notes and merge, and `set_conversation_labels`, need a teammate's token, and
+`contacts.list(blocked=...)` is not available with a key.
+
 ### Send Message
 
 ```python

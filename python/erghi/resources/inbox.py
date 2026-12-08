@@ -76,17 +76,26 @@ class InboxResource:
         """Needs ``manage_inbox_settings``. Also removes the label from every conversation."""
         await self.client.request("DELETE", f"/api/v1/conversation-labels/{_seg(label_id)}")
 
+    def _conv(self, conversation_id: str) -> str:
+        """Conversation base path: an API key uses the key endpoints (``chat:read`` /
+        ``chat:write``), a signed-in teammate the member endpoints."""
+        if self.client.uses_client_credentials():
+            return f"/api/v1/agent/conversations/{_seg(conversation_id)}"
+        return f"/api/v1/conversations/{_seg(conversation_id)}"
+
     async def get_conversation_labels(self, conversation_id: str) -> list[ConversationLabel]:
-        """The labels on one conversation"""
-        response = await self.client.request(
-            "GET", f"/api/v1/conversations/{_seg(conversation_id)}/labels"
-        )
+        """The labels on one conversation (API key: ``chat:read``)"""
+        response = await self.client.request("GET", f"{self._conv(conversation_id)}/labels")
         return [ConversationLabel.model_validate(x) for x in response.json()]
 
     async def set_conversation_labels(
         self, conversation_id: str, label_ids: list[str]
     ) -> list[ConversationLabel]:
-        """Replace the conversation's labels with exactly ``label_ids``"""
+        """Replace the conversation's labels with exactly ``label_ids``.
+
+        Teammate token only: there is no key endpoint (an API key gets 403). With an API key use
+        ``add_conversation_label`` / ``remove_conversation_label``.
+        """
         response = await self.client.request(
             "PUT",
             f"/api/v1/conversations/{_seg(conversation_id)}/labels",
@@ -97,27 +106,28 @@ class InboxResource:
     async def add_conversation_label(
         self, conversation_id: str, label_id: str
     ) -> list[ConversationLabel]:
-        """Add one label (a no-op if already present); returns the conversation's labels"""
+        """Add one label (a no-op if already present); returns the conversation's labels
+        (API key: ``chat:write``)"""
         response = await self.client.request(
-            "POST", f"/api/v1/conversations/{_seg(conversation_id)}/labels/{_seg(label_id)}"
+            "POST", f"{self._conv(conversation_id)}/labels/{_seg(label_id)}"
         )
         return [ConversationLabel.model_validate(x) for x in response.json()]
 
     async def remove_conversation_label(
         self, conversation_id: str, label_id: str
     ) -> list[ConversationLabel]:
-        """Remove one label (a no-op if absent); returns the conversation's labels"""
+        """Remove one label (a no-op if absent); returns the conversation's labels
+        (API key: ``chat:write``)"""
         response = await self.client.request(
-            "DELETE", f"/api/v1/conversations/{_seg(conversation_id)}/labels/{_seg(label_id)}"
+            "DELETE", f"{self._conv(conversation_id)}/labels/{_seg(label_id)}"
         )
         return [ConversationLabel.model_validate(x) for x in response.json()]
 
     # -- Conversation notes ---------------------------------------------------
 
     async def list_notes(self, conversation_id: str) -> list[ConversationNote]:
-        response = await self.client.request(
-            "GET", f"/api/v1/conversations/{_seg(conversation_id)}/notes"
-        )
+        """API key: ``chat:read``"""
+        response = await self.client.request("GET", f"{self._conv(conversation_id)}/notes")
         return [ConversationNote.model_validate(x) for x in response.json()]
 
     async def create_note(
@@ -127,7 +137,8 @@ class InboxResource:
         *,
         mentioned_user_ids: list[str] | None = None,
     ) -> ConversationNote:
-        """Needs a member token (API keys get 403).
+        """Add an internal note. An API key (``chat:write``) can add one too; the note is authored
+        by the key and cannot be edited or deleted through a key.
 
         ``mentioned_user_ids`` requires platform PR #256.
         """
@@ -135,7 +146,7 @@ class InboxResource:
         if mentioned_user_ids:
             body["mentionedUserIds"] = mentioned_user_ids
         response = await self.client.request(
-            "POST", f"/api/v1/conversations/{_seg(conversation_id)}/notes", json=body
+            "POST", f"{self._conv(conversation_id)}/notes", json=body
         )
         return ConversationNote.model_validate(response.json())
 

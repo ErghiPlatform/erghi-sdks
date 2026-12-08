@@ -32,6 +32,7 @@ from .types import (
     ConversationLabel,
     ConversationLabelList,
     ConversationNote,
+    ConversationPage,
     InsightConversation,
     InsightCount,
     InsightPage,
@@ -40,6 +41,7 @@ from .types import (
     MentionableMember,
     MergeContact,
     Message,
+    MessagePage,
     RegisterRequest,
     RoutingDecision,
     RoutingSkill,
@@ -62,7 +64,7 @@ from .types import (
     Workspace,
 )
 
-__version__ = "2.4.0"
+__version__ = "2.5.0"
 from .errors import ApiError
 from .reply_types import (
     AgentHandoff,
@@ -118,6 +120,7 @@ __all__ = [
     "ConversationLabel",
     "ConversationLabelList",
     "ConversationNote",
+    "ConversationPage",
     "ErghiClient",
     "ErghiError",
     "HubException",
@@ -129,6 +132,7 @@ __all__ = [
     "MentionableMember",
     "MergeContact",
     "Message",
+    "MessagePage",
     "NetworkError",
     "NotFoundError",
     "RateLimitError",

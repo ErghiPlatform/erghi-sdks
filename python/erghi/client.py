@@ -91,6 +91,8 @@ class ErghiClient:
         self.workspace_id = workspace_id
         self.account_id = account_id
         self.visitor_id: str | None = None
+        # conversation id -> visitor token (the credential a visitor holds for its own conversation)
+        self._visitor_tokens: dict[str, str] = {}
         self.timeout = timeout
         self.debug = debug
 
@@ -297,6 +299,25 @@ class ErghiClient:
     def set_access_token(self, token: str) -> None:
         """Set access token"""
         self.access_token = token
+
+    def set_visitor_token(self, conversation_id: str, visitor_token: str) -> None:
+        """Remember a conversation's visitor token (``chat.create_conversation`` does this itself).
+
+        Call it to resume a conversation created earlier, with the ``visitor_token`` you stored.
+        """
+        self._visitor_tokens[conversation_id] = visitor_token
+
+    def get_visitor_token(self, conversation_id: str) -> str | None:
+        """The visitor token held for a conversation, if any."""
+        return self._visitor_tokens.get(conversation_id)
+
+    def clear_visitor_token(self, conversation_id: str) -> None:
+        """Forget a conversation's visitor token."""
+        self._visitor_tokens.pop(conversation_id, None)
+
+    def uses_client_credentials(self) -> bool:
+        """True when this client signs in with an API key's ``client_id`` + ``client_secret``."""
+        return bool(self.client_id and self.client_secret)
 
     def set_workspace_id(self, workspace_id: str) -> None:
         """Set workspace ID"""
