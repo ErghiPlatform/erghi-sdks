@@ -28,7 +28,10 @@ Reports today.
 | Metric | Definition |
 |---|---|
 | **Conversations** | Conversations started in the range that have at least one message. A widget that was opened and closed with nothing sent is not counted. The responder filter does not change this count. |
-| **Resolved** | Conversations resolved or closed in the range. A conversation that is reopened and resolved again is counted again for the new resolution. |
+| **Resolved** | Distinct conversations resolved or closed in the range (in the next release). A conversation resolved more than once in the range counts once. |
+| **Resolved without AI** | Resolved minus Resolved by AI, so the two add up to Resolved. It includes conversations the AI never replied to and ones handed off, not only ones a person resolved (API field `resolvedByHuman`). |
+| **Handoffs** | Conversations escalated or queued for a person in the range (next release). |
+| **Agent and team filters** | Select conversations **currently owned by** (assigned to) that agent or team, not the person who handled them. Reassigning a conversation moves its history to the new owner. |
 | **Resolved by AI** | A conversation that is **Resolved or Closed**, has at least one AI reply, no message from a person and no handoff to a team. |
 | **First response time** | From the visitor's first message to the first reply. The AI and a person are measured separately. For a person, the clock starts when the conversation was queued for a human if the AI answered first, otherwise at the start. Automatic system messages, campaign messages and the satisfaction request are ignored. Shown as the median (the middle value) and the average. |
 | **Reply time** | After the first reply: from the first of the visitor's unanswered messages to the next reply. |
@@ -58,7 +61,7 @@ yet; the met and breached results are not aggregated anywhere in Reports.
 |---|---|
 | **Conversations used** | Conversations started in the current UTC calendar month with at least one message, summed across the workspaces you own. |
 | **AI replies used** | AI replies sent in the current UTC calendar month, summed across your workspaces, counted against your plan's allowance. Reply packs are used only after the allowance runs out and do not expire. During a pilot, Billing shows the pilot's cap. |
-| **AI cost** | The AI provider cost recorded for your workspace, in US dollars, over a window that defaults to the last 30 days: total cost, tokens, cache hit rates and what caching saved. |
+| **AI cost** | The AI provider cost recorded for your workspace, in US dollars, over a window that defaults to the last 30 days: total cost, tokens, cache hit rates and what caching saved. `GET /api/v1/ai-settings/cost-usage?sinceDays=` (needs `configure_ai`) counts tracked AI replies, one per reply even if it made several model calls, in `replies`; `totalCalls` carries the same number and is kept for existing clients (next release). |
 
 ## Dashboard
 

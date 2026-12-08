@@ -40,14 +40,29 @@ Errors on these routes: `400 {"error": "..."}` for a refused action, `503` with
 `409 billing_managed_by_shopify` when the workspace is billed through Shopify (Paddle money
 actions are refused; the plan is managed in the Shopify admin).
 
-:::note Next release: checkout refuses a second subscription
-In the next release, `POST /checkout` returns `409` with
-`code: "subscription_already_active"` when the account already holds a live subscription (active,
-trialing or past due). The body also has `pastDue` (true when the cause is a failed payment) and
-`changePlanPath` (`/api/v1/billing/change-plan`). Use **change plan** to switch plans, or **Manage
-subscription** to fix a failed payment; a second checkout would start a second subscription and
-charge twice. Until that release, `main` does not return this code. Source: branch
-`fix/billing-sweep-2026-12-08` (not merged when this was written).
+:::note Next release: checkout refuses a second subscription, and billing 503s carry a code
+Everything in this note is in the next release. `main` does not return these codes on 2026-12-09.
+Source: branch `fix/billing-sweep-2026-12-08` (not merged when this was written); the codes are
+defined in `Erghi.Billing/Domain/Exceptions/BillingExceptions.cs` and mapped to responses in
+`BillingController` (`POST /checkout` and `POST /change-plan`).
+
+Every body has `error` (a sentence a person can read; show it) and `code` (stable, for clients).
+
+| Status | `code` | When it fires | Extra |
+|---|---|---|---|
+| `409` | `subscription_already_active` | The account already holds a live subscription (active, trialing or past due). A second checkout would start a second subscription and charge twice. | `pastDue` (true when the cause is a failed payment), `changePlanPath` (`/api/v1/billing/change-plan`) |
+| `409` | `subscription_cancel_scheduled` | The live subscription is scheduled to end at the close of the billing period. It still bills until then. Change plan removes the scheduled cancellation; or wait for it to end and subscribe again. | `changePlanPath` |
+| `409` | `checkout_in_progress` | An earlier plan checkout for this customer may still be paid (a payment attempt that has not failed) or was touched in the last few minutes. Finish it, or wait a few minutes. | none |
+| `503` | `billing_unavailable` | Erghi's own coordination store (the checkout lock or the idempotency cache) is down or timed out. Checkout fails closed. Nothing was charged. | `Retry-After: 30` header |
+| `503` | `billing_provider_unavailable` | The payment provider answered a status lookup with an error, so Erghi could not check for an existing subscription or open checkout. No checkout was started and nothing was charged. | `Retry-After: 30` header |
+
+Use **change plan** to switch plans, or **Manage subscription** to fix a failed payment. Both
+`503` codes are raised before anything that moves money has been attempted, so retrying after the
+`Retry-After` seconds is safe, and the `503` is not cached against an `Idempotency-Key`. The two
+`503`s are separate from the `503 PROVIDER_NOT_CONFIGURED` above.
+
+Not verified: whether `POST /ai-reply-packs/checkout` returns these codes. In the code read for
+this note it does not catch them separately, so do not rely on them there.
 :::
 
 ## Internal and provider routes

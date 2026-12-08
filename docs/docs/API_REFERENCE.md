@@ -293,8 +293,8 @@ A plan error is `{ "error": "<text>", "code": "plan_upgrade_required", "plan": "
 
 | Parameter | Type | Description |
 |---|---|---|
-| `from` | ISO 8601 date-time | Classified at or after this time |
-| `to` | ISO 8601 date-time | Classified before this time. Must not be earlier than `from` |
+| `from` | ISO 8601 date or date-time | Classified at or after this time. A date without a time (`2026-12-01`) is read as the start of that UTC day. |
+| `to` | ISO 8601 date or date-time | Classified before this time. A date without a time is the whole UTC day, so `to=2026-12-01` includes the 1st (the bound becomes the start of the 2nd). Must not be earlier than `from` |
 | `channel` | string | Conversation channel, such as `widget` |
 | `category` | string | Exact category |
 | `topic` | string | Exact topic |
@@ -302,7 +302,7 @@ A plan error is `{ "error": "<text>", "code": "plan_upgrade_required", "plan": "
 | `outcome` | string | `resolved_by_ai`, `resolved_by_agent`, `handed_off_unresolved`, `abandoned` or `spam_or_empty` (`ResolvedByAi` style also works) |
 | `minConfidence` | number | 0 to 1 |
 
-An invalid value returns `400` with `{ "error": "<reason>", "code": "invalid_filter" }`. An unknown `category` or `topic` is not an error; it just matches nothing.
+Date-only handling is in the code on branch `fix/reports-sweep-2026-12-08` (not merged when this was written). An invalid value returns `400` with `{ "error": "<reason>", "code": "invalid_filter" }`. An unknown `category` or `topic` is not an error; it just matches nothing.
 
 
 ### GET `/api/v1/insights/summary` — Auth Required (`view_insights`)
@@ -605,6 +605,24 @@ cause. Quote the `correlationId` if you contact support:
 missing `workspace_id` claim), it answers `401` with `{ "error": "<reason>" }` and no `code`. A
 request with no valid token at all is refused by the gateway or authentication layer, and its body
 is not guaranteed to be JSON. Other `401` and `403` answers on conversation routes also carry only `error`.
+
+**Workspace access.** Before a request reaches its route, the server checks the caller's membership
+of the workspace named by the `X-Workspace-Id` header, the `X-Account-Id` header, or (with no
+header) the token's `workspace_id` claim. Two `403` answers come from that check, both with `error`
+and `message` set to the same sentence and a `code`:
+
+| `code` | Meaning |
+|---|---|
+| `workspace_access_revoked` | The caller has no active access to that workspace. The answer is the same whether the member was suspended or removed, or never belonged, so it does not reveal whether a workspace has such a member. |
+| `workspace_invite_pending` | The caller has an invitation to that workspace that they have not accepted yet. Accept it first. Only the caller's own invitation is revealed this way. |
+
+Exceptions: `GET /api/v1/accounts/workspaces` (the caller's own workspace list) is let through so a
+removed user can find another workspace to switch to, and the invitation-accept and SSO-completion
+calls skip the check. API-key and other machine tokens are not checked against a membership row on
+the token-claim path. The same middleware can also answer `403` with a single-sign-on code when the workspace requires SSO.
+
+These codes are in the code on branch `sweep-backend-pending`, which was not merged when this was
+written; check that `workspace_invite_pending` is live before relying on it.
 
 Other codes you may see include `plan_upgrade_required` (`403`), `insufficient_scope` (`403`, with
 `requiredScope`), `mfa_enrollment_required` and `mfa_required` (`403`, see
