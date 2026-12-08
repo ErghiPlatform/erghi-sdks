@@ -14,7 +14,7 @@ Checked against `WorkforceController` on 2026-12-08. Base path `/api/v1/workforc
 
 | Route | Access | Notes |
 |---|---|---|
-| `GET /me/status`, `PUT /me/status` | `view_conversations` | Your own presence. Body `{ state, reason... }` (see below). |
+| `GET /me/status`, `PUT /me/status` | `view_conversations` | Your own presence. Body `{ state, reasonId?, note?, returnChats? }`. `state` is `ready`, `away` or `offline` (`online` is accepted as `ready`); anything else is a `400`. `note` is limited by the validator; `returnChats: true` with `away` returns the agent's assigned chats to the queue now. |
 | `PUT /agents/{userId}/status` | manage | Set another agent's state. Unknown agent: `404 not_found`. |
 | `POST /agents/{userId}/sign-out` | manage | Sign an agent out of presence. |
 | `GET /agents/{userId}/profile`, `PUT /agents/{userId}/profile` | manage | Includes `maxConcurrentChats`. |
@@ -48,7 +48,13 @@ at most 30 active skills (`409 skill_limit`).
 The workforce reports (`agent-status`, `agent-performance`) are under
 `/api/v1/reports`; see [Reports API](./reports.md#workforce-reports).
 
+## Response shapes (verified)
+
+A status response (`/me/status`, `/agents/{userId}/status`, `sign-out`) is `{ state, reasonId, reasonName, reasonColour, since, seq, source, changedByName, note, activeChats, capacity, awayReassignMinutes }`. `note` is always null for an API key. An away reason in a response is `{ id, name, colour, maxMinutes, reassignChats, isSystem, systemKey, sortOrder, archived }`: the request field is `color`, the response field is `colour`. Request limits: reason name up to 40 characters, `color` a hex value such as `#2563eb`, `maxMinutes` 1 to 1,440.
+
+Agent profile `PUT` body: `{ maxConcurrentChats?, languages?, skills? }`; `maxConcurrentChats` 0 means never auto-assign, `skills` is `[{ skillId, level }]` with `level` 1 (basic), 2 (skilled) or 3 (expert) and replaces the agent's skills when present. `PUT /settings` is a partial update: `statusOnSignIn` (`ready` or `away`), `requireAwayReason`, `idleAwayMinutes`, `signOutAfterHoursMinutes`, `autoAwayAfterMissedOffers` (0 turns a numeric one off) and `routing: { aiRoutingEnabled, languageMatch (off, preferred, required), skillWaitSeconds, offerMode (off, ring), offerTimeoutSeconds }`. Two saves at once: `409 concurrent_update`.
+
 ## Not verified in this pass
 
-- The allowed `state` values and their meaning, and the fields of the settings, live view and profile responses.
+- The fields of the live view and the `GET` settings and profile responses.
 - How skills and away reasons feed routing decisions.

@@ -93,4 +93,4 @@ the existing backlog.
 ## Not verified in this pass
 
 - The full `GET` response shapes.
-- Conversation-level assignment, labels, macros and saved replies are on [Conversation labels, macros and saved replies](./conversation-tools.md).
+- Conversation-level assignment, labels, macros and saved replies have their own routes and are not covered yet.
