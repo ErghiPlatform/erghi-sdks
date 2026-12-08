@@ -66,8 +66,8 @@ A key can create a campaign (its creator is recorded as an empty id).
 | `GET /api/v1/branding` | any member; key with `configure_ai` or `manage_workspace_identity` | The AI part (system prompt, hints, escalation keywords, handoff mode and similar) is blanked for a caller without `configure_ai` |
 | `PUT /api/v1/branding` | see below | Send only the fields to change; a field you leave out is not touched |
 | `GET /api/v1/branding/public/{workspaceId}` | none | Public subset the widget needs; read-only |
-| `POST /api/v1/branding/logo` | any member; not for keys | Multipart `file`. PNG, JPEG or WebP, at most 1 MB, 64 to 1024 px per side, not animated; SVG is refused. Errors carry a `code` such as `logo_missing` or `logo_too_large` (413) |
-| `DELETE /api/v1/branding/logo` | any member; not for keys | Removes the logo |
+| `POST /api/v1/branding/logo` | `manage_workspace_identity` (a key with that scope works too) | Multipart `file`. PNG, JPEG or WebP, at most 1 MB, 64 to 1024 px per side, not animated; SVG is refused. Errors carry a `code` such as `logo_missing` or `logo_too_large` (413) |
+| `DELETE /api/v1/branding/logo` | `manage_workspace_identity` (a key with that scope works too) | Removes the logo |
 
 `PUT` fields: `companyName`, `primaryColor`, `secondaryColor`, `primaryLanguage`, `widgetTheme` (`light`, `dark`,
 `auto`), `widgetPosition` (`bottom-left`, `bottom-right`), `widgetCornerRadius`, `emailFromName`, `emailFromAddress`,
