@@ -1,13 +1,13 @@
 name: Release npm packages
 
-# Publishes @erghi/sdk, @erghi/widget, @erghi/react, and/or @erghi/angular to
+# Publishes @erghi-ai/sdk, @erghi-ai/widget, @erghi-ai/react, and/or @erghi-ai/angular to
 # npm with provenance. Trigger manually (choose which package) or by pushing
 # a tag:
-#   sdk-v1.0.0     → publishes @erghi/sdk
-#   widget-v1.0.0  → publishes @erghi/widget
-#   react-v1.0.0   → publishes @erghi/react
-#   angular-v1.0.0 → publishes @erghi/angular
-# Requires the NPM_TOKEN repository secret (granular token, publish rights on @erghi).
+#   sdk-v1.0.0     → publishes @erghi-ai/sdk
+#   widget-v1.0.0  → publishes @erghi-ai/widget
+#   react-v1.0.0   → publishes @erghi-ai/react
+#   angular-v1.0.0 → publishes @erghi-ai/angular
+# Requires the NPM_TOKEN repository secret (granular token, publish rights on the @erghi-ai scope).
 
 on:
   workflow_dispatch:
@@ -62,7 +62,7 @@ jobs:
       - name: Run tests
         run: npx vitest run --passWithNoTests
 
-      - name: Publish @erghi/sdk
+      - name: Publish @erghi-ai/sdk
         run: npm publish --provenance --access public ${NPM_OTP:+--otp="$NPM_OTP"}
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
@@ -93,7 +93,7 @@ jobs:
       - name: Build
         run: npm run build
 
-      - name: Publish @erghi/widget
+      - name: Publish @erghi-ai/widget
         run: npm publish --provenance --access public ${NPM_OTP:+--otp="$NPM_OTP"}
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
@@ -115,8 +115,8 @@ jobs:
           node-version: '22'
           registry-url: 'https://registry.npmjs.org'
 
-      # @erghi/react depends on @erghi/sdk as a local file: reference -- build it first.
-      - name: Build local @erghi/sdk dependency
+      # @erghi-ai/react depends on @erghi-ai/sdk as a local file: reference -- build it first.
+      - name: Build local @erghi-ai/sdk dependency
         run: |
           cd ../javascript
           npm install
@@ -139,7 +139,7 @@ jobs:
       - name: Restore package.json
         run: git checkout -- package.json
 
-      - name: Publish @erghi/react
+      - name: Publish @erghi-ai/react
         run: npm publish --provenance --access public ${NPM_OTP:+--otp="$NPM_OTP"}
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
@@ -172,7 +172,7 @@ jobs:
 
       # ng-packagr builds the publishable package into ./dist (its own
       # package.json lives there, distinct from the source root's).
-      - name: Publish @erghi/angular
+      - name: Publish @erghi-ai/angular
         working-directory: ./angular/dist
         run: npm publish --provenance --access public ${NPM_OTP:+--otp="$NPM_OTP"}
         env:
