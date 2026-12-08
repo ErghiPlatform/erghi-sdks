@@ -126,13 +126,25 @@ the 300 limit, not the visitor limit. Health checks are not limited. Over the li
 
 ## Pagination
 
-Conversation and message lists take `page` (from 1) and `limit` and return:
+There is no single list envelope. Each family of routes answers in its own shape, so read the
+shape for the route you call.
 
-```json
-{ "data": [ … ], "total": 120, "page": 1, "limit": 50, "totalPages": 3 }
-```
+| Routes | Query | Response |
+|---|---|---|
+| Conversations and messages: `/api/conversations`, `/api/conversations/{id}/messages`, `/api/v1/agent/conversations`, `/api/v1/agent/conversations/{id}/messages` | `page` (from 1, default 1), `limit` (default 50) | `{ "data": [...], "total", "page", "limit", "totalPages" }` |
+| Contacts (`/api/v1/contacts`, `/api/v1/agent/contacts`), social posts and comments, insights conversations | `page`, `pageSize` (default 25 for contacts) | `{ "items": [...], "total", "page", "pageSize" }` |
+| Admin conversation list (`/api/admin/conversations`) | `page`, `limit` | `{ "items": [...], "totalCount", "page", "pageSize", "totalPages", "statusCounts" }` |
+| Audit log (`/api/v1/security-audit`) | `limit` (1 to 200), `offset` | `{ "items": [...], "total", "limit", "offset" }` |
+| Webhook deliveries | `limit` (1 to 100) | `{ "total", "items": [...] }` |
+| Automation runs | `limit` (1 to 100) | `{ "runs": [...], ... }` (a cursor, not a page number) |
 
-Contacts use `page` and `pageSize` (up to 100) instead.
+Many other list routes (macros, widgets, teams, notifications and similar) return a plain JSON
+array with no paging.
+
+Send `page` of 1 or more and `limit` or `pageSize` between 1 and 100. The agent API, contacts and
+the admin list clamp out-of-range values to that range. `/api/conversations` and
+`/api/conversations/{id}/messages` do **not** clamp today: values outside 1 to 100 can give a `500`
+or an oversized page, so stay inside the range. A non-number such as `limit=abc` returns `400`.
 
 ## Conversations
 
@@ -145,9 +157,9 @@ A teammate only sees the conversations their permissions allow (all, their teams
 | Method and path | What it does |
 |---|---|
 | `GET /api/conversations` | List conversations. Query: `page`, `limit` (default 50), `status`, `widgetId`. |
-| `GET /api/conversations/{id}` | One conversation. |
-| `GET /api/conversations/{id}/messages` | Its messages, paginated. |
-| `POST /api/conversations/{id}/messages` | Reply. Body: `{ "content": "…" }`. |
+| `GET /api/conversations/{id}` | One conversation. Not a public route: it needs either a signed-in caller from the same workspace (a teammate, or an API key with `chat:read`) or, for a visitor, the `X-Visitor-Token` header from when the conversation was created. A visitor token stops working once the conversation is resolved or closed. |
+| `GET /api/conversations/{id}/messages` | Its messages, paginated. Same access rule as above. |
+| `POST /api/conversations/{id}/messages` | Reply. Body: `{ "content": "…" }`. Same access rule as above, but an API key needs `chat:write`. |
 | `POST /api/conversations/{id}/assign` | Assign. Body: `{ "agentId": "<user id>" }`, an active member of the workspace. |
 | `POST /api/conversations/{id}/take` | Assign it to yourself. |
 | `POST /api/conversations/{id}/unassign` | Put it back in the queue. `409` if it is resolved or closed. |
@@ -524,23 +536,53 @@ You receive `TurnRequested` (a request to write a reply, or a test ping), `TurnC
 
 ## Errors
 
-Errors come back as JSON with a human-readable `error` and, where there is one, a machine-readable
-`code`:
+Errors are JSON. The fields you can rely on:
+
+- `error`: a sentence a person can read. Show this one.
+- `code`: a stable machine code, when the error has one.
+- `message` and `errors`: only on validation failures, below.
+
+A rejected business rule:
 
 ```json
 { "error": "A label with this name already exists.", "code": "label_name_taken" }
 ```
 
-A request that fails validation answers `400` with every problem listed:
+**Validation failures** answer `400` with every problem listed. `errors` is a map from camelCase
+field name to a list of messages, and `error` and `message` both hold the first message:
 
 ```json
 {
   "error": "primaryColor must be a valid hex color (e.g. #fff or #ffffff).",
   "message": "primaryColor must be a valid hex color (e.g. #fff or #ffffff).",
   "code": "validation_failed",
-  "errors": { "primaryColor": ["primaryColor must be a valid hex color (e.g. #fff or #ffffff)."] }
+  "errors": {
+    "primaryColor": ["primaryColor must be a valid hex color (e.g. #fff or #ffffff)."],
+    "name": ["Name is required."]
+  }
 }
 ```
+
+The same body is used when the JSON itself cannot be read or a required field is missing (the
+messages are plain sentences, without type names or parser positions), and when the database refuses
+a value, for example text containing a NUL character or a value that is too long. In that last case
+`errors` has one entry under an empty key.
+
+**Server errors.** An unexpected failure answers `500` with a body that says nothing about the
+cause. Quote the `correlationId` if you contact support:
+
+```json
+{ "error": "Something went wrong on our side. Please try again.", "code": "internal_error", "correlationId": "…" }
+```
+
+**Not signed in.** When the server cannot read the caller's identity from the token (for example a
+missing `workspace_id` claim), it answers `401` with `{ "error": "<reason>" }` and no `code`. A
+request with no valid token at all is refused by the gateway or authentication layer, and its body
+is not guaranteed to be JSON. Other `401` and `403` answers on conversation routes also carry only `error`.
+
+Other codes you may see include `plan_upgrade_required` (`403`), `insufficient_scope` (`403`, with
+`requiredScope`), `mfa_enrollment_required` and `mfa_required` (`403`, see
+[Two-factor authentication](#two-factor-authentication)), and `invalid_report_query` (`400`).
 
 | Status | Meaning |
 |---|---|
