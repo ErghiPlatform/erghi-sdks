@@ -66,7 +66,7 @@ Regenerated on: 2026-12-08
 | Angular | ✅ | ✅ | ✅ | ✅ |
 | Widget (Vanilla JS, embeddable) | ❌ | ❌ | ❌ | ❌ |
 | .NET / C# | ✅ | ✅ | ✅ | ❌ |
-| Python | ❌ | ❌ | ❌ | ❌ |
+| Python | ✅ | ❌ | ❌ | ❌ |
 | Flutter / Dart | ❌ | ❌ | ❌ | ❌ |
 | Swift | ❌ | ❌ | ❌ | ❌ |
 
@@ -117,8 +117,8 @@ Regenerated on: 2026-12-08
 
 ### Platform-wide gaps (not per-SDK drift)
 
-- **RAG**: supported by **zero** SDKs today — No RAG resource client anywhere in this SDK. Platform has one (Erghi/Erghi.Conversation/Api/Controllers/RagController.cs) that no SDK wraps yet -- a platform-wide scope decision, see 'Not in the SDKs, and why' below, not JS-specific drift.
-- **WEBHOOKS**: supported by **zero** SDKs today — The platform has a webhook management API (WebhooksController: create, list, get, update, delete, rotate secret, send test, deliveries, retry, event types; 11 endpoints) that no SDK wraps. The SDKs only help you verify signatures on payloads you receive (reply-engine webhooks). Use the REST API or the Erghi MCP server to manage webhooks. See 'Not in the SDKs, and why' below.
+- **RAG**: supported by at least one SDK — JavaScript and Python wrap ingest, search and list (client.knowledge). dotnet and flutter do not: a scope decision pending, see 'Not in the SDKs, and why'.
+- **WEBHOOKS**: supported by at least one SDK — JavaScript and Python wrap create, list and event-types (client.webhooks); update, delete, rotate, test and deliveries are not wrapped anywhere (use REST or the Erghi MCP server). dotnet and flutter wrap none.
 
 ## Scope: what the SDKs cover
 
@@ -134,11 +134,11 @@ dashboard, the REST API or the Erghi MCP server, not through an SDK.
 | Area | Why it is not wrapped | Use instead |
 |---|---|---|
 | Billing and plans | Money-moving and owner-only; a customer app should not hold billing credentials | Dashboard, REST `/api/v1/billing/*`, Erghi MCP `get_billing_plans` |
-| Knowledge base / RAG | Content is managed by the workspace owner, not by app code | Dashboard, REST `/api/ai/*` (ai-service), Erghi MCP knowledge tools |
+| Knowledge base / RAG (dotnet, flutter, swift, angular) | Only JavaScript and Python wrap add and search (`client.knowledge`); the others are a scope decision, not drift | REST `/api/v1/rag/*`, Erghi MCP knowledge tools |
 | Integrations and action policies | Workspace configuration with security impact; JWT-only for API keys | Dashboard, REST, Erghi MCP integration and action-policy tools |
 | Branding and widget settings | Admin configuration, edited once in the dashboard | Dashboard, REST `/api/v1/branding`, Erghi MCP `update_branding` |
 | Teams, SLA policies, automations, business hours | Admin configuration | Dashboard, REST, Erghi MCP team, SLA and automation tools |
-| Webhook management | The management API exists (11 endpoints); SDKs only verify signatures | REST `/api/v1/webhooks`, Erghi MCP webhook tools |
+| Webhook management beyond create/list | JavaScript and Python wrap create, list and event types; update, delete, rotate, test and deliveries are not wrapped; other SDKs only verify signatures | REST `/api/v1/webhooks`, Erghi MCP webhook tools |
 | SSO and two-factor | Interactive sign-in flows owned by the portal and GoTrue | Admin portal |
 | Channels (WhatsApp, Telegram, email, Slack, social connect) | OAuth and provider setup is browser-only | Dashboard, Erghi MCP channel tools |
 | Help articles and macros (create/edit) | Content authoring | Dashboard, REST; applying a macro is an agent route |
