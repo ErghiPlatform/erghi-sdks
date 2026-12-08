@@ -24,6 +24,11 @@ export interface ErghiConfig {
   widgetId: string;
   /** @deprecated use widgetId */
   workspace?: string;
+  /**
+   * Base URL of the Erghi API. Left out, it is `https://api.erghi.ai`, except when the page itself
+   * is served from localhost (127.0.0.1, [::1] or *.localhost), where it is `http://localhost:5080`
+   * so a local stack works without configuration. Set it for a self-hosted or staging API.
+   */
   apiUrl?: string;
   // position, primaryColor, greeting, title and theme override the workspace settings when set;
   // left out, the widget uses what the workspace configured, then the built-in default.
@@ -248,7 +253,7 @@ export default class ErghiWidget {
     this.config = {
       widgetId,
       workspace: config.workspace,
-      apiUrl: config.apiUrl || 'http://localhost:5080',
+      apiUrl: config.apiUrl || defaultApiUrl(),
       position: position ?? 'bottom-right',
       primaryColor: primaryColor ?? '#3b82f6',
       greeting: config.greeting,
@@ -2483,6 +2488,19 @@ function nonBlank(value: unknown): value is string {
 export function clampCornerRadius(value: unknown): number {
   if (typeof value !== 'number' || !Number.isFinite(value)) return DEFAULT_CORNER_RADIUS;
   return Math.min(50, Math.max(0, Math.round(value)));
+}
+
+export const PRODUCTION_API_URL = 'https://api.erghi.ai';
+export const LOCAL_API_URL = 'http://localhost:5080';
+
+/**
+ * The API the widget talks to when no `apiUrl` is configured: production, unless the page itself
+ * is on localhost, where it is the local dev stack. A customer's site never hits localhost.
+ */
+export function defaultApiUrl(hostname: string | undefined = typeof location !== 'undefined' ? location.hostname : undefined): string {
+  const host = (hostname ?? '').toLowerCase();
+  const local = host === 'localhost' || host === '127.0.0.1' || host === '[::1]' || host === '::1' || host.endsWith('.localhost');
+  return local ? LOCAL_API_URL : PRODUCTION_API_URL;
 }
 
 /**
