@@ -151,7 +151,7 @@ Rules:
   working until your app sends a fresh token. Mint one per session.
 - The claims (other than `exp`, `iat`, `nbf`, `iss`, `aud`, `jti`) must stay under 4,096 characters.
 - A token for a different user is refused for an existing conversation.
-- If the token is invalid or expired (wrong secret, bad signature, no `exp`, `exp` too far ahead, no `sub`), the server answers `401` with `Invalid or expired identity token.` and does not create a conversation. The widget is being changed to fall back to an anonymous chat and log a console warning instead of failing; until that ships, treat a failed start as a sign your token is wrong.
+- If the token is invalid or expired (wrong secret, bad signature, no `exp`, `exp` too far ahead, no `sub`), the server answers `401` with `Invalid or expired identity token.` and does not create a conversation. When the widget gets that `401` while starting a chat, it logs a console warning, drops the token, fires an `erghi:identity-expired` event on `window`, and starts the chat as an anonymous visitor (once; if the widget asks for pre-chat details it shows that form first). This is in the widget source on `main` on 2026-12-08; an embed pinned to an older widget build may still fail instead. Treat the warning as a sign your token is wrong.
 
 Never create the token in browser or app code. Anyone who has the secret can sign in as any of your
 users.

@@ -144,7 +144,7 @@ array with no paging.
 Send `page` of 1 or more and `limit` or `pageSize` between 1 and 100. The agent API, contacts and
 the admin list clamp out-of-range values to that range. `/api/conversations` and
 `/api/conversations/{id}/messages` do **not** clamp today: values outside 1 to 100 can give a `500`
-or an oversized page, so stay inside the range. A non-number such as `limit=abc` returns `400`.
+or an oversized page, so stay inside the range. The next release clamps these two routes too (fixed on a branch that is not merged on 2026-12-08; `main` does not clamp). A non-number such as `limit=abc` returns `400`.
 
 ## Conversations
 

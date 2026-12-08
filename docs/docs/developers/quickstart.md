@@ -218,8 +218,9 @@ identity_token = jwt.encode(
    ([Signed-in visitors](../product/widgets.md#signed-in-visitors)).
 
 A bad token (wrong secret, expired, no `exp`, no `sub`) makes the server answer `401 Invalid or expired identity token.`
-and no conversation is created. The widget is being changed to fall back to an anonymous chat with a console
-warning instead; until then, a start that fails in the browser usually means the token is wrong. See
+and no conversation is created by that call. The current widget source handles this `401` by logging a console
+warning, dropping the token and starting the chat anonymously (see
+[Signed-in visitors](../product/widgets.md#signed-in-visitors)); a warning like that means the token is wrong. See
 [Visitor identity](../API_REFERENCE.md#visitor-identity) for the raw calls.
 
 ## 6. Read conversations and reply
