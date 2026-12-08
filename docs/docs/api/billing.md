@@ -33,7 +33,7 @@ using the admin portal. An API key can only call the anonymous routes.
 | `POST /ai-reply-packs/checkout` | Buy a reply pack. Credits are added only when the provider's signed webhook confirms payment. |
 | `POST /change-plan`, `POST /cancel` | Change or cancel the subscription. |
 | `POST /portal` | Open the provider's customer portal (payment method, invoices). |
-| `POST /add-agent`, `POST /remove-agent` | Add or remove a paid seat. |
+| `POST /add-agent`, `DELETE /remove-agent` | Add or remove a paid seat. |
 
 Errors on these routes: `400 {"error": "..."}` for a refused action, `503` with
 `code: PROVIDER_NOT_CONFIGURED` when the payment provider is not set up, and

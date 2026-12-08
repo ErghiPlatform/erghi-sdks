@@ -32,9 +32,9 @@ A bad query returns `400 {"error": "<text>", "code": "invalid_report_query"}`.
 | Route | Returns |
 |---|---|
 | `GET /api/v1/reports/summary` | One object: `conversationsCreated`, `resolved`, `medianFrtSeconds`, `avgFrtSeconds`, `avgResolutionSeconds`, `avgReplySeconds`, the same four with `Business` in the name (`medianFrtBusinessSeconds`, ...) counting only business hours, `csatAvg`, `csatResponseRate` and `csatCount`. Averages are `null` when there is no data. |
-| `GET /api/v1/reports/first-response-distribution` | `{ "buckets": [n, n, ...] }`, an array of counts by first-response time. The bucket boundaries are defined in code (`ReportingRollup`) and not listed here. |
+| `GET /api/v1/reports/first-response-distribution` | `{ "buckets": [n, n, ...] }`, eight counts by first-response time, in order: under 1 minute, 1-5 minutes, 5-15, 15-30, 30-60 minutes, 1-4 hours, 4-24 hours, over 24 hours (lower bound inclusive, upper exclusive). The bounds are in `ReportingRollup.BucketUpperBounds`. |
 | `GET /api/v1/reports/breakdown?groupBy=...` | An array of rows, busiest first: `id`, `name`, `conversations`, `resolved`, `medianFrtSeconds`, `avgFrtSeconds`, `avgResolutionSeconds`, `avgReplySeconds`, `csatAvg`, `csatCount`. For `agent` and `team`, rows are limited to the agents and teams the caller may see. A conversation can appear under more than one group (for example several labels). |
-| `GET /api/v1/reports/export.csv?kind=...` | A CSV file (UTF-8, named `report-<kind>-<yyyyMMdd>.csv`). `kind` is `summary` (default), `breakdown` (needs `groupBy`), `distribution` or `csat` (also accepts `agentId`, `teamId`, `rating`). Anything else: 400. |
+| `GET /api/v1/reports/export.csv?kind=...` | A CSV file (UTF-8, named `report-<name>-<yyyyMMdd>.csv`, where `<name>` is `summary`, `breakdown-<groupBy>`, `first-response-distribution` or `csat`). `kind` is `summary` (default), `breakdown` (needs `groupBy`), `distribution` or `csat` (also accepts `agentId`, `teamId`, `rating`). Anything else: 400. |
 
 ## Satisfaction responses
 
@@ -62,7 +62,12 @@ and average response time; AI public replies posted and refused; and DM volume p
 `403 {"code": "plan_required"}` if the plan's analytics flag is off. On 2026-12-08 the code allows
 every plan. Their response shapes are not described here.
 
+:::note Next release: `labels` and `bucketBounds`
+In the next release `first-response-distribution` also returns `labels` (the eight bucket names) and
+`bucketBounds` (per bucket `label`, `minSeconds` and `maxSeconds`, null for the last). `buckets` is
+unchanged. `main` does not return them on 2026-12-08. Source: branch `sweep-reports-fixes`, not merged.
+:::
+
 ## Not verified in this pass
 
-- The first-response bucket boundaries.
 - The `groupBy` meaning for `agent-status` and `agent-performance` beyond what the workforce page lists.
