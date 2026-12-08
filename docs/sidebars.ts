@@ -55,6 +55,7 @@ const sidebars: SidebarsConfig = {
         'api/teams-routing-sla',
         'api/automations',
         'api/help-centre',
+        'api/channels-social',
       ],
     },
   ],
