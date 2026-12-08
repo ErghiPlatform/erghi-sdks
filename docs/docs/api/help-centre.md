@@ -22,7 +22,7 @@ base.
 | `POST .../{id}/publish` | Publish the current draft and index it. |
 | `POST .../{id}/unpublish` | Take it off the public page and out of the knowledge base. |
 | `POST .../{id}/reindex` | Re-index the knowledge-base copy. |
-| `POST .../{id}/sync/accept`, `POST .../{id}/sync/dismiss` | Accept or dismiss a waiting GitHub update. With none waiting: `409 help_article_no_pending_sync`. |
+| `POST .../{id}/sync/accept`, `POST .../{id}/sync/dismiss` | Accept or dismiss a held-back GitHub version of an article. With none waiting: `409 help_article_no_pending_sync`. See the GitHub note below. |
 | `POST .../preview` | Body `{ "body": "<markdown>" }`. Returns `{ "html": "..." }`, the sanitised page HTML. |
 
 Body of create and edit: `{ title, slug, locale, category, body }`.
@@ -47,7 +47,21 @@ served with `Cache-Control: public, max-age=60` (404s are not cached), a Content
 that allows no script, and `<meta name="robots" content="noindex, follow">`, so search engines are kept off them.
 Only published text is ever read, never drafts.
 
-## Not verified in this pass
+## Article fields
 
-- The article response fields (the list returns a summary, the detail returns more).
-- How GitHub sync is connected and what triggers a pending update.
+A list entry is `{ id, locale, slug, category, title, status, source, indexStatus, hasUnpublishedChanges, hasPendingSync,
+isEditedSinceImport, publishedAt, updatedAt, url }`. `status` is `Draft` or `Published`, `source` is `Manual` or `GitHub`,
+and `url` is null until the article is published. The detail adds `body`, `publishedTitle`, `sourcePath`,
+`pendingSyncTitle`, `pendingSyncBody`, `pendingSyncAt`, `createdAt` and `indexWarning` (set when the article was saved but
+could not be added to, or removed from, the assistant's knowledge base). Values of `status`, `source` and `indexStatus`
+are the C# enum names, capitalised.
+
+## GitHub sync
+
+The routes and fields for a GitHub-sourced article (`source: GitHub`, `hasPendingSync`, `sync/accept`, `sync/dismiss`)
+exist, but on 2026-12-08 nothing creates such an article. `POST /api/v1/sites/{id}/sync` (and the repository-push
+webhook at `POST /api/v1/sites/webhook`) refreshes the hosted site's files only; the code that would import repository pages
+into help articles is registered but is never called, with a comment in `SiteService` saying the real GitHub fetch does not
+exist yet. Do not plan on keeping articles in a repository. The intended behaviour, once it is wired: a new page becomes a
+draft, an unedited draft takes the new version, and a published or edited article holds the new version back for you to
+accept or dismiss.

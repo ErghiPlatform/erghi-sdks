@@ -28,8 +28,7 @@ instructions for a topic, for example *"For refund questions, always mention the
 
 **AI & knowledge → Help centre** is where you write articles for your customers in Markdown.
 Published articles appear on your workspace's public help centre page and the assistant uses them to
-answer. Edits stay private until you publish them. You can keep articles in a GitHub repository and
-sync them.
+answer. Edits stay private until you publish them.
 
 ## Test it in the playground
 
