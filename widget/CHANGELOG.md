@@ -5,6 +5,7 @@
 - Security: a URL is never made a link when it carries userinfo (`https://user@host/...`) or when its visible host differs from the host the browser would open (lookalike/IDN hosts); it stays plain text.
 - New: links in bot and agent messages. A bare http or https URL becomes a link (`target="_blank"`, `rel="noopener noreferrer nofollow"`); `javascript:`, `data:`, markdown link syntax and HTML stay plain text.
 - New: an agent's reply is labelled with the agent's display name when the message carries one (`senderName` or `agentName`), falling back to the assigned agent, then "Support Agent". `senderId` is never read, so the visitor surface may send it as null.
+- Changed: the file picker offers only the types the platform accepts (JPEG, PNG, GIF, WebP, PDF, TXT). Before, it offered any image, and HEIC, BMP, TIFF or AVIF were refused by the server after upload.
 - Accessibility: the message input has an accessible name; the thread is a live log; typing is announced; Escape closes the panel and returns focus to the launcher; the launcher has `aria-expanded`; on a phone Tab stays inside the open panel.
 - Mobile: the input is 16px (no iOS zoom on focus) and buttons are at least 44px.
 - Docs: the README examples use `widgetId` (they said `workspace`, which the typings do not require).

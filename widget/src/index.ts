@@ -789,7 +789,7 @@ export default class ErghiWidget {
           </span>
         </div>
         <div class="composer">
-          <input type="file" id="cf-file" accept="image/*,.pdf,.txt" hidden />
+          <input type="file" id="cf-file" accept="image/jpeg,image/png,image/gif,image/webp,.jpg,.jpeg,.png,.gif,.webp,.pdf,.txt" hidden />
           <button type="button" class="attach-btn" id="cf-attach" title="${escapeHtml(this.tr('widget.attach.hint', 'One file per message'))}" aria-label="${escapeHtml(this.tr('widget.aria.attach', 'Attach file'))}">📎</button>
           <input type="text" id="cf-input" aria-label="${escapeHtml(this.tr('widget.aria.input', 'Type a message'))}" placeholder="${escapeHtml(this.tr('widget.input.placeholder', 'Type a message…'))}" autocomplete="off" maxlength="4000" />
           <button type="button" class="voice-cancel-btn" id="cf-mic-cancel" hidden aria-label="${escapeHtml(this.tr('widget.aria.micCancel', 'Cancel recording'))}">&times;</button>
