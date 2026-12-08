@@ -1,7 +1,6 @@
-import { describe, it, expect } from 'vitest';
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 import { createHmac } from 'crypto';
 import { createIdentityToken, generateIdentityHash, verifyWebhookSignature } from './hmac';
-import { signWebhook } from './webhooks';
 
 const SECRET = 'whsec_testSecretKey1234567890abcdef';
 
@@ -48,16 +47,26 @@ describe('verifyWebhookSignature', () => {
 });
 
 describe('verifyWebhookSignature with real delivery headers', () => {
-  const secret = 'whsec_' + Buffer.from('0123456789abcdef0123456789abcdef').toString('base64');
-  const body = '{"type":"conversation.closed"}';
-  const ts = Math.floor(Date.now() / 1000);
+  // The published Standard Webhooks reference vector (also used in webhooks.test.ts), not this
+  // SDK's own signer, so a bug in signWebhook cannot make the verifier agree with itself.
+  const secret = 'whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw';
+  const body = '{"test": 2432232314}';
+  const ts = 1614265330;
   const headers = {
-    'webhook-id': 'evt_1',
+    'webhook-id': 'msg_p5jXN8AQM9LWM0D4loKWxJek',
     'webhook-timestamp': String(ts),
-    'webhook-signature': signWebhook(secret, 'evt_1', ts, body),
+    'webhook-signature': 'v1,g0hM9SsE+OTPJTGt/tmIKtSyZlE3uFJELVlNIOLJ1OE=',
   };
 
-  it('accepts what the server signs', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(ts * 1000);
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('accepts the reference vector', () => {
     expect(verifyWebhookSignature(body, headers, secret)).toBe(true);
   });
 

@@ -8,7 +8,7 @@ import type {
 
 /**
  * Knowledge base: add documents the assistant answers from, and test what it would find.
- * Needs a signed-in user token or an API key with the knowledge permission.
+ * Needs a signed-in user with `configure_ai`, or an API key with the `configure_ai` scope.
  */
 export class KnowledgeResource {
   constructor(private client: ErghiClient) {}

@@ -1,5 +1,7 @@
 """The visitor token: kept from conversation creation and sent as X-Visitor-Token."""
 
+from __future__ import annotations
+
 from typing import Any, List, Tuple
 
 import httpx

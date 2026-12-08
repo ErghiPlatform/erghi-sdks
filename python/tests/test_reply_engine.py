@@ -75,6 +75,12 @@ def test_verify_rejects(mutate, reason):
     assert exc.value.reason == reason
 
 
+def test_verify_rejects_non_utf8_body():
+    with pytest.raises(WebhookVerificationError) as exc:
+        verify_webhook(SW_SECRET, _headers(), b"\xff\xfe not utf-8", now=SW_TS)
+    assert exc.value.reason == "invalid_body"
+
+
 def test_verify_rejects_old_and_future_timestamps():
     with pytest.raises(WebhookVerificationError) as old:
         verify_webhook(SW_SECRET, _headers(), SW_BODY, now=SW_TS + 301)

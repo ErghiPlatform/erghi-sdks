@@ -299,6 +299,8 @@ const hook = await client.webhooks.create({ url: 'https://example.com/hooks/ergh
 // hook.secret (whsec_...) is returned once. Store it for verifyWebhookSignature.
 ```
 
+With an API key, knowledge calls need the `configure_ai` scope and webhook calls need `manage_integrations` (the names shown when you create the key under Agent keys in the admin portal). A signed-in teammate needs the matching permission.
+
 ## Workspace Management
 
 ```typescript
