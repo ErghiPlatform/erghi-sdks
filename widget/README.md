@@ -7,7 +7,12 @@ Official embeddable chat widget for the [Erghi Platform](https://erghi.ai) — v
 ### Option 1: CDN (Easiest)
 
 ```html
-<script src="https://chat.erghi.ai/widget.js" data-widget-id="YOUR_WIDGET_ID" async></script>
+<script
+  src="https://chat.erghi.ai/widget.js"
+  data-widget-id="YOUR_WIDGET_ID"
+  data-api-url="https://api.erghi.ai"
+  async
+></script>
 ```
 
 ### Option 2: npm
@@ -20,7 +25,7 @@ npm install @erghi-ai/widget
 import ErghiWidget from '@erghi-ai/widget';
 
 new ErghiWidget({
-  workspace: 'YOUR_WORKSPACE_ID'
+  widgetId: 'YOUR_WIDGET_ID'
 });
 ```
 
@@ -30,7 +35,7 @@ new ErghiWidget({
 <script src="path/to/erghi-widget.min.js"></script>
 <script>
   new ErghiWidget({
-    workspace: 'YOUR_WORKSPACE_ID'
+    widgetId: 'YOUR_WIDGET_ID'
   });
 </script>
 ```
@@ -40,10 +45,10 @@ new ErghiWidget({
 ```javascript
 new ErghiWidget({
   // Required
-  workspace: 'ws_xxxxx',
+  widgetId: 'YOUR_WIDGET_ID',
 
   // Optional
-  apiUrl: 'https://api.erghi.ai',  // Custom API URL (the hub URL is derived from this, not separately configurable)
+  apiUrl: 'https://api.erghi.ai',  // Defaults to https://api.erghi.ai, or http://localhost:5080 when the page itself is on localhost. Set it for a self-hosted API (the hub URL is derived from it)
   theme: 'light',  // 'light' | 'dark' | 'auto'
   position: 'bottom-right',  // 'bottom-left' | 'bottom-right'
   primaryColor: '#007bff',  // Brand color
@@ -194,7 +199,7 @@ Arabic system messages. Force a direction with `direction: 'rtl'` or the
 ## API Methods
 
 ```javascript
-const widget = new ErghiWidget({ workspace: 'ws_xxx' });
+const widget = new ErghiWidget({ widgetId: 'YOUR_WIDGET_ID' });
 
 // Open the chat window
 widget.open();
@@ -220,7 +225,7 @@ that user's behalf without the visitor being able to pretend to be someone else.
 
 ```js
 const widget = new ErghiWidget({
-  workspace: 'ws_xxx',
+  widgetId: 'YOUR_WIDGET_ID',
   // A JWT your backend signs with the workspace's widget secret (HS256, `sub` and `exp`
   // required). Becomes {{identity.*}} in integration bindings and action policies.
   identityToken: await fetchErghiIdentityToken(),
@@ -247,7 +252,7 @@ window.addEventListener('erghi:identity-expired', async () =>
   widget.setIdentityToken(await auth.getErghiIdentityToken()));
 ```
 
-Identity token rules (enforced by the server): sign with the workspace widget secret, include `sub`
+Identity token rules (enforced by the server): sign with the workspace widget secret (used as the whole string, including its `whsec_` prefix), include `sub`
 and `exp`, and set `exp` no more than 24 hours ahead (a longer-lived token is rejected). A stored
 verified identity lapses at the token's `exp`; after that, tools that need `identity.*` stop
 working until your app presents a fresh token.
@@ -274,7 +279,7 @@ encrypted, with a TTL of 60 seconds to 24 hours.
   <script src="https://chat.erghi.ai/widget.js"></script>
   <script>
     new ErghiWidget({
-      workspace: 'ws_abc123',
+      widgetId: 'YOUR_WIDGET_ID',
       theme: 'light',
       primaryColor: '#ff6b6b',
       greeting: 'Welcome! Need any help?'
@@ -288,7 +293,7 @@ encrypted, with a TTL of 60 seconds to 24 hours.
 
 ```javascript
 new ErghiWidget({
-  workspace: 'ws_abc123',
+  widgetId: 'YOUR_WIDGET_ID',
   theme: 'dark',
   primaryColor: '#8b5cf6',
   position: 'bottom-left'
@@ -299,7 +304,7 @@ new ErghiWidget({
 
 ```javascript
 new ErghiWidget({
-  workspace: 'ws_abc123',
+  widgetId: 'YOUR_WIDGET_ID',
   autoOpen: true,  // Opens immediately
   greeting: 'Hi there! 👋 How can we assist you today?'
 });
@@ -308,7 +313,7 @@ new ErghiWidget({
 ### Programmatic Control
 
 ```javascript
-const widget = new ErghiWidget({ workspace: 'ws_abc123' });
+const widget = new ErghiWidget({ widgetId: 'YOUR_WIDGET_ID' });
 
 // Open after 5 seconds
 setTimeout(() => {
@@ -327,7 +332,7 @@ document.getElementById('closeChat').addEventListener('click', () => {
 // Initialize on component mount
 useEffect(() => {
   const widget = new ErghiWidget({
-    workspace: 'ws_abc123',
+    widgetId: 'YOUR_WIDGET_ID',
     theme: 'light'
   });
 

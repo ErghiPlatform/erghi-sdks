@@ -109,3 +109,24 @@ describe('mobile touch and input sizing', () => {
     expect(mobile).toMatch(/\.send-btn[^{]*\{[^}]*min-width: 44px;[^}]*min-height: 44px;/);
   });
 });
+
+describe('survey link on close', () => {
+  it('shows the survey link carried by ConversationClosed, once', async () => {
+    const { widget, shadow } = await mount();
+    const w = widget as unknown as { handleSessionEnded(url?: string): void };
+    w.handleSessionEnded('https://app.erghi.ai/csat/abc');
+    const text = shadow.getElementById('cf-messages')!.textContent ?? '';
+    expect(text).toContain('https://app.erghi.ai/csat/abc');
+    expect(shadow.querySelector('#cf-messages a')?.getAttribute('href')).toBe('https://app.erghi.ai/csat/abc');
+    w.handleSessionEnded('https://app.erghi.ai/csat/abc');
+    expect((shadow.getElementById('cf-messages')!.textContent ?? '').split('csat/abc').length - 1).toBe(1);
+  });
+
+  it('keeps only https survey URLs from the event', () => {
+    const { httpsUrl } = jest.requireActual('./realtime');
+    expect(httpsUrl('https://app.erghi.ai/csat/x')).toBe('https://app.erghi.ai/csat/x');
+    expect(httpsUrl('http://x.test')).toBeUndefined();
+    expect(httpsUrl('javascript:alert(1)')).toBeUndefined();
+    expect(httpsUrl(7)).toBeUndefined();
+  });
+});

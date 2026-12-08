@@ -1,3 +1,13 @@
+## 1.8.0 (2026-12-08)
+
+- Fixed: with no `apiUrl` the widget called `http://localhost:5080`, so a script tag without `data-api-url` broke on every customer site. The default is now `https://api.erghi.ai`; it is the local stack only when the page itself is on localhost (127.0.0.1, [::1] or *.localhost). The embed snippets in the READMEs still set `data-api-url`.
+- Fixed: the satisfaction-survey link now reaches the visitor. The widget shows a `surveyUrl` carried by the `ConversationClosed` event (https only) when the survey message did not arrive first. Needs the platform to broadcast the survey system message before `ConversationClosed`, or to include `surveyUrl` in that event.
+- New: links in bot and agent messages. A bare http or https URL becomes a link (`target="_blank"`, `rel="noopener noreferrer nofollow"`); `javascript:`, `data:`, markdown link syntax and HTML stay plain text.
+- New: an agent's reply is labelled with the agent's display name when the message carries one (`senderName` or `agentName`), falling back to the assigned agent, then "Support Agent". `senderId` is never read, so the visitor surface may send it as null.
+- Accessibility: the message input has an accessible name; the thread is a live log; typing is announced; Escape closes the panel and returns focus to the launcher; the launcher has `aria-expanded`; on a phone Tab stays inside the open panel.
+- Mobile: the input is 16px (no iOS zoom on focus) and buttons are at least 44px.
+- Docs: the README examples use `widgetId` (they said `workspace`, which the typings do not require).
+
 ## 1.7.1 (2026-12-06)
 
 - Fixed: a campaign message no longer appears under the default greeting; it replaces it, so the

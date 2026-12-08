@@ -1702,7 +1702,7 @@ export default class ErghiWidget {
     try {
       await this.realtime.connect(this.config.apiUrl, this.conversationId, this.visitorToken, {
         onMessage: (msg) => this.handleInboundMessage(msg),
-        onClosed: () => this.handleSessionEnded(),
+        onClosed: ({ surveyUrl }) => this.handleSessionEnded(surveyUrl),
         onContextRequired: () => this.handleContextRequired(),
         onAssistantTyping: (isTyping) => this.handleAssistantTyping(isTyping),
         onDraft: ({ draftId, delta }) => this.handleDraft(draftId, delta),
@@ -2289,8 +2289,14 @@ export default class ErghiWidget {
     }
   }
 
-  private handleSessionEnded(): void {
+  private handleSessionEnded(surveyUrl?: string): void {
     this.clearDrafts();
+    // The server also stores the survey link as a system message, normally delivered just before the
+    // close. When it came only in the event, or the message did not arrive, show it here.
+    const thread = this.$('cf-messages')?.textContent ?? '';
+    if (surveyUrl && !thread.includes(surveyUrl)) {
+      this.addSystemMessage(this.trf('widget.csat.invite', 'How did we do? Rate this conversation: {url}', { url: surveyUrl }));
+    }
     this.addSystemMessage(this.tr('widget.session.endedNewChat', 'This conversation has ended. Send a message to start a new chat.'));
     this.saveEndedSession();
     this.conversationId = null;

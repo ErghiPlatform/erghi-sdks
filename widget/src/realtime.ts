@@ -26,7 +26,9 @@ export type RealtimeMessage = {
 
 export type RealtimeHandlers = {
   onMessage: (message: RealtimeMessage) => void;
-  onClosed?: () => void;
+  /** The conversation ended. `surveyUrl` is the satisfaction-survey link, when the server sends one
+   * in the event (https only; anything else is dropped). */
+  onClosed?: (payload: { surveyUrl?: string }) => void;
   onStateChange?: (connected: boolean) => void;
   onEscalated?: (payload: { queuePosition: number }) => void;
   onAssigned?: (payload: { agentName: string }) => void;
@@ -91,7 +93,8 @@ export class ConversationRealtimeClient {
       if (message) handlers.onMessage(message);
     });
 
-    this.hub.on('ConversationClosed', () => handlers.onClosed?.());
+    this.hub.on('ConversationClosed', (raw?: Record<string, unknown>) =>
+      handlers.onClosed?.({ surveyUrl: httpsUrl(raw?.['surveyUrl'] ?? raw?.['SurveyUrl']) }));
 
     this.hub.on('ConversationEscalated', (raw: Record<string, unknown>) => {
       handlers.onEscalated?.({
@@ -168,6 +171,17 @@ export class ConversationRealtimeClient {
     }
     this.hub = null;
     this.handlers?.onStateChange?.(false);
+  }
+}
+
+/** The value as an https URL string, or undefined. */
+export function httpsUrl(value: unknown): string | undefined {
+  if (typeof value !== 'string') return undefined;
+  try {
+    const u = new URL(value.trim());
+    return u.protocol === 'https:' ? u.href : undefined;
+  } catch {
+    return undefined;
   }
 }
 
