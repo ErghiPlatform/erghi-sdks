@@ -777,8 +777,9 @@ export default class ErghiWidget {
           <button type="button" class="icon-btn" id="cf-close" aria-label="${escapeHtml(this.tr('widget.aria.close', 'Close chat'))}">&times;</button>
         </div>
         <p class="away-notice" id="cf-away" role="status" hidden></p>
-        <div class="messages" id="cf-messages"></div>
-        <div class="typing" id="cf-typing"><span></span><span></span><span></span></div>
+        <div class="messages" id="cf-messages" role="log" aria-live="polite" aria-relevant="additions" aria-label="${escapeHtml(this.tr('widget.aria.messages', 'Messages'))}"></div>
+        <div class="typing" id="cf-typing" aria-hidden="true"><span></span><span></span><span></span></div>
+        <p class="sr-only" id="cf-live" role="status" aria-live="polite"></p>
         ${this.buildPreChatHtml()}
         <div class="file-chip-row" id="cf-chip-row" hidden>
           <span class="file-chip">
@@ -790,7 +791,7 @@ export default class ErghiWidget {
         <div class="composer">
           <input type="file" id="cf-file" accept="image/*,.pdf,.txt" hidden />
           <button type="button" class="attach-btn" id="cf-attach" title="${escapeHtml(this.tr('widget.attach.hint', 'One file per message'))}" aria-label="${escapeHtml(this.tr('widget.aria.attach', 'Attach file'))}">📎</button>
-          <input type="text" id="cf-input" placeholder="${escapeHtml(this.tr('widget.input.placeholder', 'Type a message…'))}" autocomplete="off" maxlength="4000" />
+          <input type="text" id="cf-input" aria-label="${escapeHtml(this.tr('widget.aria.input', 'Type a message'))}" placeholder="${escapeHtml(this.tr('widget.input.placeholder', 'Type a message…'))}" autocomplete="off" maxlength="4000" />
           <button type="button" class="voice-cancel-btn" id="cf-mic-cancel" hidden aria-label="${escapeHtml(this.tr('widget.aria.micCancel', 'Cancel recording'))}">&times;</button>
           <button type="button" class="mic-btn" id="cf-mic" hidden aria-label="${escapeHtml(this.tr('widget.aria.mic', 'Record a voice message'))}">${ICON_MIC}</button>
           <button type="button" class="send-btn" id="cf-send" aria-label="${escapeHtml(this.tr('widget.aria.send', 'Send'))}">${ICON_SEND}</button>
@@ -801,7 +802,7 @@ export default class ErghiWidget {
         <button type="button" class="teaser-text" id="cf-teaser-open" dir="auto"></button>
         <button type="button" class="teaser-close" id="cf-teaser-close" aria-label="${escapeHtml(this.tr('widget.aria.dismiss', 'Dismiss'))}">&times;</button>
       </div>
-      <button type="button" class="bubble" id="cf-bubble" aria-label="${escapeHtml(this.tr('widget.aria.open', 'Open chat'))}">${ICON_CHAT}</button>
+      <button type="button" class="bubble" id="cf-bubble" aria-expanded="false" aria-controls="cf-panel" aria-haspopup="dialog" aria-label="${escapeHtml(this.tr('widget.aria.open', 'Open chat'))}">${ICON_CHAT}</button>
     `;
     this.shadow.appendChild(root);
     this.attachLogo();
@@ -860,12 +861,48 @@ export default class ErghiWidget {
     s.getElementById('cf-prechat-skip')?.addEventListener('click', () => this.answerPreChat(null));
     s.getElementById('cf-mic')?.addEventListener('click', () => void this.onMicClick());
     s.getElementById('cf-mic-cancel')?.addEventListener('click', () => this.cancelRecording());
+    s.getElementById('cf-panel')?.addEventListener('keydown', (e) => this.onPanelKeydown(e as KeyboardEvent));
     s.getElementById('cf-input')?.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' && !e.shiftKey) {
         e.preventDefault();
         void this.sendMessage();
       }
     });
+  }
+
+  /** Escape closes the panel and hands focus back to the launcher. On a phone the panel fills the
+   * screen, so Tab is kept inside it while it is open. */
+  private onPanelKeydown(e: KeyboardEvent): void {
+    if (!this.isOpen) return;
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      e.stopPropagation();
+      this.close();
+      (this.$('cf-bubble') as HTMLElement | null)?.focus();
+      return;
+    }
+    if (e.key !== 'Tab' || !this.isMobileLayout()) return;
+    const panel = this.$('cf-panel');
+    if (!panel) return;
+    const focusable = Array.from(panel.querySelectorAll<HTMLElement>(
+      'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+    )).filter(el => !el.hasAttribute('disabled') && !el.hidden && !el.closest('[hidden]')
+      && (el as HTMLInputElement).type !== 'hidden' && el.getClientRects().length > 0);
+    if (focusable.length === 0) return;
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    const active = this.shadow?.activeElement ?? null;
+    if (e.shiftKey && (active === first || !active)) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && (active === last || !active)) {
+      e.preventDefault();
+      first.focus();
+    }
+  }
+
+  private isMobileLayout(): boolean {
+    return typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 480px)').matches;
   }
 
   /** Holds the one file that goes with the next message and shows it as a removable chip. */
@@ -887,6 +924,8 @@ export default class ErghiWidget {
     if (this.unavailable) return;
     this.isOpen = true;
     this.$('cf-panel')?.classList.add('open');
+    this.$('cf-panel')?.setAttribute('aria-modal', this.isMobileLayout() ? 'true' : 'false');
+    this.$('cf-bubble')?.setAttribute('aria-expanded', 'true');
     this.$('cf-bubble')?.classList.add('hidden');
     this.$('cf-bubble')?.classList.remove('has-unread');
     this.hideTeaser();
@@ -959,6 +998,7 @@ export default class ErghiWidget {
   public close(): void {
     this.isOpen = false;
     this.$('cf-panel')?.classList.remove('open');
+    this.$('cf-bubble')?.setAttribute('aria-expanded', 'false');
     this.$('cf-bubble')?.classList.remove('hidden');
     this.stopHeartbeat();
     this.stopFallbackPoll();
@@ -1913,6 +1953,8 @@ export default class ErghiWidget {
   private setTyping(on: boolean): void {
     this.isTyping = on;
     this.$('cf-typing')?.classList.toggle('visible', on);
+    const live = this.$('cf-live');
+    if (live) live.textContent = on ? this.tr('widget.aria.typing', 'Support is typing') : '';
     this.scrollMessages(true);
   }
 
