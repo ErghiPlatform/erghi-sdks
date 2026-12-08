@@ -9,7 +9,9 @@ BREAKING: the default `apiUrl` is now `https://api.erghi.ai` (it was `http://loc
 - `Message.senderId` is optional (the visitor surface returns null for agents).
 - README: Identity and webhooks section rewritten to the token flow.
 
-## 2.5.0 (2026-12-08)
+## 2.5.0 (2026-12-08) - folded into 3.0.0, never published
+
+These changes shipped as part of 3.0.0.
 
 - Fix: API-key clients now use the key-capable routes where the platform has them: `contacts.list/get/update` use `/api/v1/agent/contacts`, and conversation labels (get, add, remove) and notes (list, create) use the agent conversation routes. A client that holds a visitor token keeps acting as that visitor. Calls the platform restricts to a signed-in teammate (`markAsRead`, `setConversationLabels`, contact block, unblock, erase, notes and merge) are documented as teammate-only, and `contacts.list({ blocked })` with an API key throws `ErghiError` with code `BLOCKED_FILTER_NOT_SUPPORTED_FOR_API_KEYS` instead of a confusing 403.
 - Fix: `release-npm.yml` now names the `@erghi-ai/*` packages (it still said `@erghi/*`). Repo tooling only; no change to the published package.

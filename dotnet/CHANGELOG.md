@@ -7,7 +7,9 @@ BREAKING: the default `ErghiConfig.ApiUrl` (and `AgentRuntimeClientOptions.ApiUr
 - Fix: `ErghiHmac.VerifyWebhookSignature(payload, header => ..., secret)` verifies the real Standard Webhooks signature. The old `(payload, signature, secret)` overload is obsolete: it checks `X-Erghi-Signature`, which the server never sends.
 - `Message.SenderId` stays nullable (null on the visitor surface).
 
-## 3.5.0 (2026-12-08)
+## 3.5.0 (2026-12-08) - folded into 4.0.0, never published
+
+These changes shipped as part of 4.0.0.
 
 - Fix: a visitor client now works. `Chat.CreateConversationAsync` keeps the per-conversation visitor token the platform returns (new `Conversation.VisitorToken`) and sends it as `X-Visitor-Token` on every later call for that conversation (get, messages, send, attachments). Before this, every call after creation answered 401 "A valid visitor token is required for this conversation". To resume a conversation after a restart, store the token and call `client.SetVisitorToken(conversationId, token)`; `GetVisitorToken` and `ClearVisitorToken` are also available. A client that holds a conversation's token acts as that visitor; a client with only a client id and secret keeps using the agent routes.
 - Fix: API-key clients now use the key-capable routes where the platform has them: `Contacts` list, get and update use `/api/v1/agent/contacts`, conversation labels (get, add, remove) and notes (list, create) use the agent conversation routes, and `AssignConversationAsync` uses `/api/v1/agent/conversations/{id}/assign`. Teammate-only calls (mark as read, set labels, contact block, unblock, erase, notes and merge) are documented as such, and `Contacts.ListAsync` with the `blocked` filter and an API key throws `ErghiException` with code `BLOCKED_FILTER_NOT_SUPPORTED_FOR_API_KEYS`.
