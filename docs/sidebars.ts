@@ -47,6 +47,8 @@ const sidebars: SidebarsConfig = {
         'API_REFERENCE',
         'api/knowledge-base',
         'api/webhooks',
+        'api/widgets-campaigns-branding',
+        'api/contacts',
       ],
     },
   ],
