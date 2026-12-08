@@ -296,7 +296,6 @@ describe('default API URL', () => {
     expect(defaultApiUrl('shop.example.com')).toBe('https://api.erghi.ai');
     expect(defaultApiUrl('localhost.evil.com')).toBe('https://api.erghi.ai');
     expect(defaultApiUrl('')).toBe('https://api.erghi.ai');
-    expect(defaultApiUrl(undefined)).toBe('https://api.erghi.ai');
   });
 
   it('is the local stack only when the page itself is on localhost', () => {

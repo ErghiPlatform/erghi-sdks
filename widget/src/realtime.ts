@@ -20,6 +20,8 @@ export type RealtimeMessage = {
   products?: ProductCard[];
   /** "campaign" for a proactive widget message the server stored. */
   source?: string | null;
+  /** Display name of the teammate who wrote an agent message, when the payload carries it. */
+  senderName?: string;
 };
 
 export type RealtimeHandlers = {
@@ -99,7 +101,7 @@ export class ConversationRealtimeClient {
 
     this.hub.on('ConversationAssigned', (raw: Record<string, unknown>) => {
       handlers.onAssigned?.({
-        agentName: String(raw['agentName'] ?? 'Support Agent'),
+        agentName: String(raw['agentName'] ?? raw['AgentName'] ?? ''),
       });
     });
 
@@ -185,6 +187,16 @@ function normalizeSources(raw: unknown): RealtimeMessageSource[] | undefined {
   return sources.length > 0 ? sources : undefined;
 }
 
+/** The agent's display name on a message payload, or undefined. senderId is never needed (the
+ * visitor surface may send it as null) and is not read. */
+export function agentDisplayName(raw: Record<string, unknown>): string | undefined {
+  for (const key of ['senderName', 'SenderName', 'agentName', 'AgentName', 'senderDisplayName']) {
+    const v = raw[key];
+    if (typeof v === 'string' && v.trim()) return v.trim().slice(0, 80);
+  }
+  return undefined;
+}
+
 function normalizeMessage(raw: Record<string, unknown>): RealtimeMessage | null {
   const id = String(raw['id'] ?? raw['Id'] ?? '');
   const content = String(raw['content'] ?? raw['Content'] ?? '');
@@ -200,5 +212,6 @@ function normalizeMessage(raw: Record<string, unknown>): RealtimeMessage | null 
     actions: normalizeActions(raw['actions'] ?? raw['Actions']),
     products: normalizeProducts(raw['products'] ?? raw['Products']),
     source: typeof (raw['source'] ?? raw['Source']) === 'string' ? String(raw['source'] ?? raw['Source']) : null,
+    senderName: agentDisplayName(raw),
   };
 }

@@ -1,6 +1,7 @@
 /**
  * Minimal, safe markdown for chat replies. Builds DOM nodes only (createElement/textContent):
- * no innerHTML, no links, no images, no HTML passthrough. Supported: **bold**, *italic*,
+ * no innerHTML, no images, no HTML passthrough. Bare http(s) URLs become links (see linkUrl);
+ * nothing else does, so javascript:, data: and markdown [text](url) syntax stay plain text. Supported: **bold**, *italic*,
  * _italic_, `code`, line breaks and simple "-", "*", "1." lists. Unclosed markers never
  * leave a dangling "**" on screen.
  */
@@ -24,6 +25,25 @@ function findClose(s: string, marker: string, from: number): number {
   return -1;
 }
 
+const BARE_URL = /^https?:\/\/[^\s<>"'`]+/i;
+const URL_TRAIL = /[.,;:!?)\]}»”’،؛؟]+$/u;
+
+/** A bare http or https URL starting at s[i], or null. Anything else (javascript:, data:, a
+ * relative path) is never linked. */
+function linkUrl(s: string, i: number): { text: string; href: string } | null {
+  if (isWord(s[i - 1])) return null;
+  const m = BARE_URL.exec(s.slice(i));
+  if (!m) return null;
+  const text = m[0].replace(URL_TRAIL, '');
+  try {
+    const u = new URL(text);
+    if ((u.protocol === 'http:' || u.protocol === 'https:') && u.hostname) return { text, href: u.href };
+  } catch {
+    return null;
+  }
+  return null;
+}
+
 function renderInline(doc: Document, s: string, parent: Node): void {
   let buf = '';
   const flush = (): void => {
@@ -39,6 +59,18 @@ function renderInline(doc: Document, s: string, parent: Node): void {
         flush();
         el(doc, 'code', parent).textContent = s.slice(i + 1, end);
         i = end + 1;
+        continue;
+      }
+    } else if (c === 'h' || c === 'H') {
+      const link = linkUrl(s, i);
+      if (link) {
+        flush();
+        const a = el(doc, 'a', parent) as HTMLAnchorElement;
+        a.href = link.href;
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer nofollow';
+        a.textContent = link.text;
+        i += link.text.length;
         continue;
       }
     } else if (c === '*' && s[i + 1] === '*') {
@@ -107,7 +139,7 @@ const TRAILING_PUNCT = /[.,;:!?)\]}»”’،؛؟]+$/u;
 
 /**
  * Plain text with https links made clickable, for server-authored system messages only (the
- * satisfaction-survey link, a welcome message). Bot and agent text stays link-free on purpose.
+ * satisfaction-survey link, a welcome message). Bot and agent text is linked by renderMarkdown.
  * Builds DOM nodes only; anything that does not parse as an https URL stays text.
  */
 export function renderLinkedText(doc: Document, target: HTMLElement, text: string): void {

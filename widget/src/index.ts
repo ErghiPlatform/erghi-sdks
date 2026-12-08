@@ -1,6 +1,6 @@
 import { buildStyles, ICON_CHAT, ICON_MIC, ICON_SEND, ICON_SPEAKER, WidgetPosition, WidgetTheme } from './styles';
 import { DARK_SURFACE, LIGHT_SURFACE, normalizeHex, readableAccent } from './color';
-import { ConversationRealtimeClient } from './realtime';
+import { agentDisplayName, ConversationRealtimeClient } from './realtime';
 import { renderLinkedText, renderMarkdown } from './markdown';
 import { ChatAction, isOpenableUrl, normalizeActions } from './actions';
 import { buildProductRow, normalizeProducts, ProductCard } from './products';
@@ -113,6 +113,8 @@ interface Message {
   actions?: ChatAction[];
   /** Shopify product cards under an AI reply, already re-checked by normalizeProducts. */
   products?: ProductCard[];
+  /** Display name of the teammate who wrote it (agent messages), when the server sends it. */
+  senderName?: string;
 }
 
 export default class ErghiWidget {
@@ -1701,7 +1703,7 @@ export default class ErghiWidget {
 
   private handleInboundMessage(msg: {
     id: string; content: string; sender: string; sources?: MessageSource[]; actions?: ChatAction[];
-    products?: ProductCard[]; source?: string | null;
+    products?: ProductCard[]; source?: string | null; senderName?: string;
   }): void {
     const sender = msg.sender.toLowerCase();
     // The server's copy of the campaign message already on screen: adopt its id, don't repeat it.
@@ -1736,7 +1738,7 @@ export default class ErghiWidget {
     this.clearDrafts();
     this.appendMessageEl({
       id: msg.id, content: msg.content, sender: msg.sender, sources: msg.sources, actions: msg.actions,
-      products: msg.products,
+      products: msg.products, senderName: msg.senderName,
     });
     this.awaitingReply = false;
     this.clearReplyTimeout();
@@ -1765,7 +1767,10 @@ export default class ErghiWidget {
           const actions = normalizeActions(m.actions ?? (m as Message & { Actions?: unknown }).Actions);
           const products = normalizeProducts(m.products ?? (m as Message & { Products?: unknown }).Products);
           const source = m.source ?? (m as Message & { Source?: string | null }).Source ?? null;
-          this.handleInboundMessage({ id, content, sender, actions, products, source });
+          this.handleInboundMessage({
+            id, content, sender, actions, products, source,
+            senderName: agentDisplayName(m as unknown as Record<string, unknown>),
+          });
         }
       });
     } catch {
@@ -1987,7 +1992,7 @@ export default class ErghiWidget {
     // A campaign is the business's own words, not an AI reply: no AI label, no rating.
     const isCampaign = msg.source === 'campaign';
     if (msg.sender !== 'system' && msg.sender !== 'visitor' && msg.sender !== 'user' && !isCampaign) {
-      const label = this.senderLabel(msg.sender);
+      const label = this.senderLabel(msg.sender, msg.senderName);
       if (label) {
         const labelEl = document.createElement('div');
         labelEl.className = 'msg-label';
@@ -2344,7 +2349,8 @@ export default class ErghiWidget {
         const actions = normalizeActions(m.actions ?? (m as Message & { Actions?: unknown }).Actions);
         const products = normalizeProducts(m.products ?? (m as Message & { Products?: unknown }).Products);
         this.knownMessageIds.add(id);
-        this.appendMessageEl({ id, content, sender, source, actions, products });
+        const senderName = agentDisplayName(m as unknown as Record<string, unknown>);
+        this.appendMessageEl({ id, content, sender, source, actions, products, senderName });
       }
       if (sorted.length === 0) this.addSystemMessage(this.greetingText());
       this.scrollMessages(true);
@@ -2353,12 +2359,12 @@ export default class ErghiWidget {
     }
   }
 
-  private senderLabel(sender: string): string {
+  private senderLabel(sender: string, senderName?: string): string {
     const s = sender.toLowerCase();
     if (s === 'bot' && this.displayConfig.showAiLabel)
       return this.displayConfig.aiAssistantName || this.tr('widget.label.ai', 'AI Assistant');
     if (s === 'agent' && this.displayConfig.showAgentName)
-      return this.displayConfig.assignedAgentName || this.tr('widget.label.agent', 'Support Agent');
+      return senderName || this.displayConfig.assignedAgentName || this.tr('widget.label.agent', 'Support Agent');
     return '';
   }
 }
