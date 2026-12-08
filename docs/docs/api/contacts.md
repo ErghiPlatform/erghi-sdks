@@ -37,9 +37,9 @@ normalised to Latin digits. Blocking, merging and erasing stay with people.
 | `POST /api/v1/contacts/{id}/block` | `manage_contacts` | none | `204`. A blocked contact's messages are dropped | `404` |
 | `POST /api/v1/contacts/{id}/unblock` | `manage_contacts` | none | `204` | `404` |
 | `DELETE /api/v1/contacts/{id}` | `manage_contacts` | none | `{ conversationsDeleted, messagesDeleted }`. **Permanent**: erases the contact and every conversation of theirs, and is recorded in the audit log | `404`; `403 contact_out_of_scope` when the contact also has conversations you cannot see |
-| `GET /api/v1/contacts/merge-suggestions` | `manage_contacts` | none | suggested duplicate pairs | |
-| `POST /api/v1/contacts/{id}/merge` | `manage_contacts` | `{ sourceContactId }` | `{ contactId, mergedContactId }`; the source contact no longer exists afterwards | `404` |
-| `POST /api/v1/contacts/merge-dismissals` | `manage_contacts` | `{ contactAId, contactBId }` | `204`; hides that pair from the suggestions | `404` |
+| `GET /api/v1/contacts/merge-suggestions` | `manage_contacts` | none | suggested duplicate pairs | `403 contact_out_of_scope` unless you can see all conversations |
+| `POST /api/v1/contacts/{id}/merge` | `manage_contacts` | `{ sourceContactId }` | `{ contactId, mergedContactId }`; the source contact no longer exists afterwards | `404`; `400 merge_same_contact`; `409 merge_conflicting_identities` (both contacts already have an account on the same channel); `403 contact_out_of_scope` unless you can see all conversations |
+| `POST /api/v1/contacts/merge-dismissals` | `manage_contacts` | `{ contactAId, contactBId }` | `204`; hides that pair from the suggestions | `404`; `400 merge_same_contact`; `403 contact_out_of_scope` |
 
 `search` matches name, email, phone or external id, case-insensitively, using up to the first 100 characters.
 `page` is capped at 10,000.
@@ -66,7 +66,7 @@ where `conversations` holds up to the 200 most recent as `{ id, channel, status,
 
 Note: `{ id, contactId, authorId, authorName, content, createdAt, updatedAt, canEdit, canDelete }`.
 
-Not verified in this pass: the maximum length of a note and of the name, email and phone fields.
+Limits: a note is at most 5,000 characters; a name 100, an email 255 (and must be a valid address), a phone number 50 (4 to 20 digits, with an optional leading `+` and the usual separators). A rejected value is a `400 validation_failed`.
 
 Contact webhook events (`contact.created`, `contact.updated`, `contact.merged`, `contact.blocked`,
 `contact.unblocked`, `contact.deleted`) are listed under [Webhooks](../product/integrations.md#webhooks).
