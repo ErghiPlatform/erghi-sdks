@@ -3,7 +3,7 @@
 BREAKING: the default `apiUrl` is now `https://api.erghi.ai` (it was `http://localhost:5000`), and the real-time hub URL `wsUrl` is derived from `apiUrl` (it was `ws://localhost:5002`). Code that relied on the implicit localhost default must now pass `apiUrl: 'http://localhost:5000'` (and `wsUrl`) explicitly. A trailing slash on either URL is trimmed. Code that already set `apiUrl` is unaffected, except that `wsUrl` now follows `apiUrl` when you do not set it.
 
 - New: `createIdentityToken(subject, secret, { expiresInSeconds, claims })` signs the JWT identity token the server verifies. The secret is the widget identity secret used as the whole string, including `whsec_`.
-- Deprecated: `generateIdentityHash` (the server verifies JWT identity tokens, not HMAC hashes). Still exported.
+- Deprecated: `generateIdentityHash` (superseded by signed identity tokens, `createIdentityToken`; the hash still works for GUID visitor ids). Still exported.
 - Fix: `verifyWebhookSignature(rawBody, headers, secret)` now verifies the real Standard Webhooks signature (`webhook-id`, `webhook-timestamp`, `webhook-signature`, `v1,` + base64 HMAC-SHA256 of `{id}.{timestamp}.{body}`, key = base64 bytes after `whsec_`). The old `(payload, signatureString, secret)` form still runs the old body-only check but is deprecated; the server never sends that header.
 - New: `client.knowledge` (`addDocument`, `search`, `listDocuments`), `client.webhooks` (`create` returns the one-time `whsec_` secret, `list`, `eventTypes`), and typed `WidgetConfiguration` (including `allowedDomains`) on `createWidget`.
 - `Message.senderId` is optional (the visitor surface returns null for agents).

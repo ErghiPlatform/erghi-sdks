@@ -281,8 +281,8 @@ app.post('/webhooks/erghi', express.text({ type: '*/*' }), (req, res) => {
 `verifyWebhook(secret, headers, rawBody)` does the same check but throws a typed reason (bad
 signature, stale timestamp) instead of returning a boolean.
 
-`generateIdentityHash` is deprecated: the server verifies the JWT identity token, not an HMAC
-hash. It is kept so existing code compiles.
+`generateIdentityHash` is deprecated: superseded by signed identity tokens (`createIdentityToken`);
+the hash still works for GUID visitor ids. It is kept so existing code compiles.
 
 ## Widgets, knowledge base and webhooks
 

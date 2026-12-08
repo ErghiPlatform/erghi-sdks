@@ -3,7 +3,7 @@
 BREAKING: the default `ErghiConfig.ApiUrl` (and `AgentRuntimeClientOptions.ApiUrl`) is now `https://api.erghi.ai` (it was `http://localhost:5000`). Set `ApiUrl` explicitly to target a local stack. The hub URL was already derived from `ApiUrl` and still is.
 
 - New: `ErghiHmac.CreateIdentityToken(subject, secret, lifetime, claims)` signs the JWT identity token the server verifies (secret used as the whole string, including `whsec_`).
-- Obsolete: `ErghiHmac.GenerateIdentityHash` (the server verifies JWTs, not HMAC hashes).
+- Obsolete: `ErghiHmac.GenerateIdentityHash` (superseded by signed identity tokens; the hash still works for GUID visitor ids).
 - Fix: `ErghiHmac.VerifyWebhookSignature(payload, header => ..., secret)` verifies the real Standard Webhooks signature. The old `(payload, signature, secret)` overload is obsolete: it checks `X-Erghi-Signature`, which the server never sends.
 - `Message.SenderId` stays nullable (null on the visitor surface).
 

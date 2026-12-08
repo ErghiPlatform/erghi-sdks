@@ -23,7 +23,7 @@ public static class ErghiHmac
     /// <param name="visitorId">Your system's user/visitor identifier.</param>
     /// <param name="secretKey">The <c>whsec_…</c> secret from the Erghi Admin Portal.</param>
     /// <returns>Lowercase hex-encoded HMAC-SHA256 digest (64 characters).</returns>
-    [Obsolete("The server verifies JWT identity tokens, not HMAC hashes. Use CreateIdentityToken.")]
+    [Obsolete("Superseded by signed identity tokens (CreateIdentityToken); the hash still works for GUID visitor ids.")]
     public static string GenerateIdentityHash(string visitorId, string secretKey)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(visitorId);

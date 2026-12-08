@@ -12,8 +12,8 @@ import { isValidWebhook } from './webhooks';
 /**
  * Generates an HMAC-SHA256 hex digest of the visitorId using the widgetSecretKey.
  *
- * @deprecated The widget and the server do not accept this hash. They use a signed JWT identity
- * token: call {@link createIdentityToken} and pass the result as the widget's `identityToken`.
+ * @deprecated Superseded by signed identity tokens ({@link createIdentityToken}); the hash still works for GUID
+ * visitor ids. Prefer a signed JWT and pass it as the widget's `identityToken`.
  *
  * Call this from your backend when a user is logged in and you want to pass
  * their identity to the Erghi widget securely.

@@ -3,7 +3,7 @@
 BREAKING: the default `api_url` is now `https://api.erghi.ai` (it was `http://localhost:5000`), and `ws_url` defaults to `None`, meaning derived from `api_url` (it was `ws://localhost:5002`). `http(s)` hub URLs are accepted and connected as `ws(s)`. Code that relied on the implicit localhost default must pass `api_url="http://localhost:5000"` explicitly.
 
 - New: `create_identity_token(subject, secret, expires_in_seconds=, claims=)` signs the JWT identity token the server verifies (secret used as the whole string, including `whsec_`).
-- Deprecated: `generate_identity_hash` (emits `DeprecationWarning`; the server verifies JWTs, not HMAC hashes).
+- Deprecated: `generate_identity_hash` (emits `DeprecationWarning`; superseded by signed identity tokens; the hash still works for GUID visitor ids).
 - Fix: `verify_webhook_signature(raw_body, headers, secret)` verifies the real Standard Webhooks signature (`webhook-id`, `webhook-timestamp`, `webhook-signature`). The old `(payload, signature_string, secret)` form still works but is deprecated and warns; the server never sends that header.
 - New: `client.chat.create_widget(name, slug, allowed_domains=...)`, `client.knowledge` (`add_document`, `search`, `list_documents`), `client.webhooks` (`create` returns the one-time `whsec_` secret, `list`, `event_types`).
 - `Message.sender_id` stays optional (null on the visitor surface).

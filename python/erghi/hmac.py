@@ -70,8 +70,8 @@ def _hex_hmac(message: str, secret_key: str) -> str:
 
 def generate_identity_hash(visitor_id: str, secret_key: str) -> str:
     """
-    Deprecated: the server verifies JWT identity tokens, not HMAC hashes. Use
-    ``create_identity_token``.
+    Deprecated: superseded by signed identity tokens (``create_identity_token``); the hash
+    still works for GUID visitor ids.
 
     Generate an HMAC-SHA256 hex digest for a visitor ID.
 

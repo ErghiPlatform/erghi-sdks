@@ -289,7 +289,7 @@ var identityToken = ErghiHmac.CreateIdentityToken(
 // Hand `identityToken` to the widget (data-identity-token) or to conversation creation.
 ```
 
-`GenerateIdentityHash` is obsolete: the server verifies JWT identity tokens, not HMAC hashes.
+`GenerateIdentityHash` is obsolete: superseded by signed identity tokens (`CreateIdentityToken`); the hash still works for GUID visitor ids.
 
 Verifying an incoming webhook (Erghi signs with the Standard Webhooks headers `webhook-id`,
 `webhook-timestamp` and `webhook-signature`; use the raw body):
