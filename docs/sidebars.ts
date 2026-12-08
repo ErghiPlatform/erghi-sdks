@@ -58,6 +58,7 @@ const sidebars: SidebarsConfig = {
         'api/channels-social',
         'api/workforce',
         'api/audit-and-sso',
+        'api/billing',
       ],
     },
   ],
