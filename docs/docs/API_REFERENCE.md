@@ -482,8 +482,9 @@ sign-in (60 per IP per minute).
 Pass the teammate's access token as the `access_token` query parameter (SignalR clients do this
 for you with an access-token factory). The connection joins the groups its role entitles it to
 when it connects. If the person's access to conversations changes, the server closes the
-connection, so reconnect when it drops. The hub is built for teammate tokens; it is not documented
-or tested for API keys, so use [REST](#conversations) from a backend.
+connection, so reconnect when it drops. An API-key token is refused on this hub with
+`403 {"code": "api_key_not_allowed"}` (the API-key guard only lets keys reach endpoints with a named
+permission policy, and `/hubs/chat` has none), so use [REST](#conversations) from a backend.
 
 **Methods you call**
 
