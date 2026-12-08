@@ -23,6 +23,21 @@ No card is needed. Every new workspace starts on the **Free** plan.
 
 Confirm your email address with the link we send you, then sign in.
 
+### Set up two-factor sign-in
+
+Workspace Owners sign in with a second factor. The first time you sign in as an Owner, Erghi shows
+a set-up screen before anything else:
+
+1. Scan the QR code with an authenticator app (or type the key it shows into the app).
+2. Enter the 6-digit code the app shows.
+3. Erghi then shows **Save your recovery codes**. They are shown once. Store them somewhere safe:
+   a recovery code plus your password is how you get back in if you lose your phone.
+
+If you have no recovery codes and lose your authenticator, email [hello@erghi.ai](mailto:hello@erghi.ai).
+Accounts that sign in through single sign-on use their identity provider instead. API keys are not
+affected; see [API reference](./API_REFERENCE.md#teammate-token-for-your-own-internal-tools) for
+what this means for scripts that sign in as a person.
+
 ## 2. Choose a plan, or stay on Free
 
 After you sign in for the first time you land on **Billing → Plans**.

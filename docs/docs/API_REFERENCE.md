@@ -66,26 +66,63 @@ Content-Type: application/json
 { "email": "agent@yourcompany.com", "password": "…" }
 ```
 
-The response holds an `access_token` and a `refresh_token`. If the account uses two-factor
-authentication, the token only becomes usable after the authenticator code is verified, so for
-unattended automation use an API key instead.
+The response holds an `access_token` and a `refresh_token`.
+
+#### Two-factor authentication
+
+Every Owner must use a second factor, and any teammate who has enrolled one must use it. Until the
+session has passed the second factor, Erghi refuses the request with `403`:
+
+```json
+{ "error": "…", "message": "…", "code": "mfa_enrollment_required" }
+```
+
+- `mfa_enrollment_required`: the person has no second factor yet (an Owner who has not set one up).
+- `mfa_required`: a factor exists, but this session has only passed the password.
+
+Only these calls work before the second factor: `GET /api/v1/auth/mfa/status`,
+`POST /api/v1/auth/mfa/recover` and `POST /api/v1/auth/sso/complete`. Send the `access_token` as
+`Authorization: Bearer <token>`. To finish sign-in with an authenticator app:
+
+```http
+POST /auth/v1/factors                       { "factor_type": "totp", "friendly_name": "my-script" }   # first time only; returns id and totp.secret
+POST /auth/v1/factors/{id}/challenge        {}                                                        # returns { "id": "<challenge id>" }
+POST /auth/v1/factors/{id}/verify           { "challenge_id": "<challenge id>", "code": "123456" }    # returns a new session
+```
+
+Use the `access_token` from the verify response. `GET /api/v1/auth/mfa/status` then reports
+`"aal": "aal2"`. Recovery codes come from `POST /api/v1/auth/mfa/recovery-codes` (needs the verified
+session; the response is `{ "codes": [...] }`, shown once). Verifying a code is limited to 50
+attempts per account per day.
+
+API keys, the MCP server and single sign-on accounts are not asked for a second factor, so
+unattended automation should use an [API key](#api-key-token-for-your-backend), not a person's login.
 
 ## Rate limits
 
-Limits are counted per minute, per signed-in user or API key (per IP address for visitors).
+Limits are fixed one-minute windows set in the gateway. The counter belongs to the signed-in user's
+token (its `sub`) when the request carries a valid sign-in token; otherwise it belongs to the
+caller's IP address. API-key tokens are not sign-in tokens, so **API-key traffic is counted per IP
+address**, not per key.
 
 | Requests | Limit per minute |
 |---|---|
-| Most endpoints | 300 |
+| Most endpoints, including `POST /api/v1/auth/token` (API-key exchange) | 300 |
+| Sign-in: `/auth/v1/*` and `/api/auth*` | 10 |
+| Verifying a second factor (`POST /auth/v1/factors/{id}/verify`) | 50 per account per day |
 | Visitor chat endpoints (`/api/conversations/*`, `/api/widgets/*`, `/hubs/*`) without sign-in | 60 per IP |
-| Sign-in and token requests | 10 |
 | Bulk actions (`/api/v1/conversations/bulk`, applying a macro) | 20 |
 | MCP endpoint (`/api/mcp`) | 30 |
-| Satisfaction survey links | 20 per IP |
-| Workspace sign-up and the contact form | 5 per IP |
+| Satisfaction survey (`/api/v1/public/csat`) | 20 per IP |
+| Workspace sign-up (`/api/v1/workspaces/register`) and the contact form (`/api/v1/enterprise/contact`) | 5 per IP |
 
-Over the limit you get `429 Too Many Requests` with a `Retry-After` header giving the seconds until
-you can try again.
+A signed-in teammate calling `/api/conversations/*`, `/api/widgets/*` or `/hubs/*` is counted under
+the 300 limit, not the visitor limit. Health checks are not limited. Over the limit you get
+`429 Too Many Requests`, a `Retry-After` header with the seconds to wait, and:
+
+```json
+{ "error": "Rate limit exceeded", "retryAfter": 12 }
+```
 
 ## Pagination
 
@@ -132,16 +169,28 @@ A teammate only sees the conversations their permissions allow (all, their teams
   "channel": "widget",
   "startedAt": "2026-12-01T10:00:00Z",
   "closedAt": null,
-  "metadata": { },
+  "metadata": {
+    "pageUrl": "https://example.com/pricing",
+    "referrer": null,
+    "ipAddress": null,
+    "inactivityWarningSentAt": null,
+    "browserLanguage": "en"
+  },
   "queuedAt": null,
+  "escalatedAt": null,
   "queuePosition": null,
   "messageCount": 4,
   "lastMessage": { "content": "Thanks!", "timestamp": "2026-12-01T10:04:00Z" },
-  "isRead": true
+  "isRead": true,
+  "visitorToken": null
 }
 ```
 
-`status` is one of `Open`, `Assigned`, `Queued` (waiting for a person), `Resolved` or `Closed`.
+- `status` is one of `Open`, `Assigned`, `Queued` (waiting for a person), `Resolved` or `Closed`.
+- `escalatedAt` is set when the conversation was handed from the AI assistant to a person.
+- `metadata` can also hold extra keys the widget or a channel adds.
+- `visitorToken` is filled only in the response that creates a conversation (the visitor's own
+  client needs it); every other response leaves it `null`.
 
 **Message**
 
@@ -149,20 +198,38 @@ A teammate only sees the conversations their permissions allow (all, their teams
 {
   "id": "…",
   "conversationId": "…",
-  "sender": "visitor",
+  "sender": "bot",
   "senderId": null,
   "type": "Text",
-  "content": "Where is my order?",
+  "content": "Orders ship within two days.",
   "attachments": null,
-  "createdAt": "2026-12-01T10:00:00Z",
+  "createdAt": "2026-12-01T10:00:05Z",
   "readAt": null,
-  "isAI": false,
-  "replyToMessageId": null
+  "isAI": true,
+  "aiModel": "…",
+  "source": null,
+  "actions": [{ "id": "…", "kind": "reply", "label": "Track my order", "text": "Track my order" }],
+  "replyToMessageId": null,
+  "replyOrigin": "ErghiAi",
+  "replyEngineName": null,
+  "products": null
 }
 ```
 
-`sender` is `visitor`, `agent` or `bot` (the AI assistant), and `isAI` is `true` on AI replies. `type`
-is `Text`, `Image`, `File` or `System`.
+- `sender` is `visitor`, `agent` or `bot` (the AI assistant). `isAI` is `true` on AI replies and
+  `aiModel` names the model that wrote it.
+- `type` is `Text`, `Image`, `File` or `System`.
+- `source` says where a message came from, for example `voice` for a transcribed voice note.
+- `actions` are the buttons under an AI reply. Each has `id`, `kind` (`reply`, `link`, `app` or
+  `handoff`), `label`, and `text` or `url` when the kind uses one.
+- `replyOrigin` on bot replies is `ErghiAi`, `ExternalAgent` or `CustomModel`; `replyEngineName`
+  is the name of your reply engine when one wrote it. Both are `null` for
+  visitors and people.
+- `products` are product cards under an AI reply (`id`, `title`, `price`, `compareAtPrice`,
+  `currency`, `inStock`, `imageUrl`, `url`, `variantId`, `hasMultipleVariants`), otherwise `null`.
+- `attachments` is a list of `{ id, filename, contentType, size, url, scanStatus, scannedAt,
+  threatName }`. `scanStatus` is `Pending`, `Clean`, `Infected` or `Error`. `url` is a signed link
+  that expires, so fetch the message again instead of storing it.
 
 Labels, notes, priority, snooze, teams and bulk actions are described in
 [Inbox and contacts](#inbox-and-contacts) below and in the
@@ -322,11 +389,64 @@ To receive Erghi's events on your server instead of polling, add a webhook endpo
 payload envelope, signature verification and retries are described in
 [Webhooks](./product/integrations.md#webhooks).
 
+## Reply engine runtime
+
+A reply engine lets your own AI agent write the assistant's replies. Setting one up is in the admin
+app (it needs the `configure_ai` permission and an Enterprise plan; see [Billing](./product/billing.md)).
+This section is the API your agent calls to answer. Every route needs an
+[API key token](#api-key-token-for-your-backend) whose key has the **`agent:runtime`** scope (not in
+a key's default scopes). A turn or conversation from another workspace answers `404 not_found`
+rather than `403`, so ids cannot be probed. Bodies use snake_case.
+
+Erghi sends your agent a **turn** (event type `turn.requested`, `api_version` `2026-11-22`) over the
+engine's delivery mode. It carries `turn_id`, `sequence`, `engine_id`, `workspace_id`, `deadline_at`,
+`is_test`, the `conversation` (`id`, `channel`, `widget_id`, `language`, `status`, `metadata`,
+`verified_identity`, `visitor`, `summary`), the unanswered `messages`, the `history`, and a `reply`
+object with the `url`, `typing_url`, `handoff_url` and `decline_url` to call. For a live-connection
+engine the same payload arrives as the `TurnRequested` event on [`/hubs/agent-runtime`](#hubsagent-runtime-your-own-ai-agent).
+
+| Route | Body | Response |
+|---|---|---|
+| `GET /api/v1/agent/turns/{turnId}` | none | `200` `{ turn_id, conversation_id, status, deadline_at, is_test, reply_count, close_reason }` |
+| `POST /api/v1/agent/turns/{turnId}/replies` | `{ "idempotency_key": "…", "final": true, "messages": [{ "content": "…", "actions": [...] }], "handoff": { "reason": "…" } }` (1 to 5 messages; `final` defaults to `true`; `handoff` is optional) | `200` `{ turn_id, message_ids }` |
+| `POST /api/v1/agent/turns/{turnId}/typing` | none | `204`. Shows the typing indicator and does not extend the deadline. |
+| `POST /api/v1/agent/turns/{turnId}/handoff` | `{ "reason": "…" }` | `204` |
+| `POST /api/v1/agent/turns/{turnId}/decline` | `{ "reason": "…" }` | `204` |
+| `POST /api/v1/agent/conversations/{id}/take-back` | `{ "force": false }` | `204`. Hands a conversation held by a person back to your engine. |
+| `POST /api/v1/agent/conversations/{id}/bot-messages` | `{ "idempotency_key": "…", "content": "…" }` | `200` `{ message_ids }`. A message outside a turn, only while your engine holds the conversation. |
+
+`actions` are checked against the workspace's chat-action policy. Errors:
+
+| Status and `code` | Meaning |
+|---|---|
+| `404 not_found` | No such turn or conversation in this workspace. |
+| `409 turn_closed` | The turn is closed (answered, expired or declined). `reason` says why. |
+| `409 turn_superseded` | A newer visitor message replaced this turn. |
+| `409 handoff_unavailable` | Handing off to a person is turned off for this workspace. |
+| `409 conversation_closed` | Take-back on a closed conversation; reopen it first. |
+| `409 human_engaged` | A person already replied. Send `"force": true` to take it back anyway. `human_name` names them. |
+| `409 not_held` | `bot-messages` when no engine holds the conversation. |
+| `400 validation_failed` | The reply was rejected; `error` says why. |
+
 ## Real-time events
 
-Teammate apps get live updates from the SignalR hub at `wss://api.erghi.ai/hubs/chat`. Pass the
-teammate's access token as the `access_token` query parameter (SignalR clients do this for you with
-an access-token factory). The SDKs with real-time support connect and reconnect for you.
+Erghi serves three SignalR hubs at `wss://api.erghi.ai`. Message and event payloads use camelCase
+property names. The hubs are not part of the REST rate limits table above except `/hubs/*` without
+sign-in (60 per IP per minute).
+
+| Hub | Who connects | Auth |
+|---|---|---|
+| `/hubs/chat` | Teammate apps (the admin portal uses it) | Teammate access token in the `access_token` query parameter |
+| `/hubs/visitor` | The chat widget, one conversation per connection | `conversationId` and `visitorToken` query parameters, no sign-in |
+| `/hubs/agent-runtime` | Your own AI agent (a "live connection" reply engine) | An API key token with the `agent:runtime` scope, plus an `engineId` query parameter |
+
+### `/hubs/chat` (teammates)
+
+Pass the teammate's access token as the `access_token` query parameter (SignalR clients do this
+for you with an access-token factory). The connection joins the groups its role entitles it to
+when it connects. If the person's access to conversations changes, the server closes the
+connection, so reconnect when it drops. The hub is built for teammate tokens; it is not documented
+or tested for API keys, so use [REST](#conversations) from a backend.
 
 **Methods you call**
 
@@ -338,19 +458,69 @@ an access-token factory). The SDKs with real-time support connect and reconnect 
 | `SendMessage` | `conversationId`, `content` | Reply. |
 | `MarkAsRead` | `conversationId`, `messageId` | Mark a message read. |
 | `MarkConversationRead` | `conversationId` | Mark the whole conversation read. |
+| `Heartbeat` | none | Keep your presence alive. Call it periodically while the tab is open. |
+| `HeartbeatV2` | `lastActivityEpochMs` | Same, and reports your last keyboard or mouse activity as a timestamp (only a time, nothing else). Used only if the workspace turned on idle detection. |
+| `AcceptOffer` | `offerId` | Take a chat that was offered to you (offer mode "ring"). Returns `{ "conversationId": "…" }`. |
+| `DeclineOffer` | `offerId` | Pass the offered chat on to the next person. |
+
+`AcceptOffer` and `DeclineOffer` fail with a hub error `"<code>: <message>"` when the offer is not
+yours or no longer open.
 
 **Events you receive**
 
-| Event | When |
-|---|---|
-| `MessageReceived` | A new message in a conversation you can see. |
-| `UserTyping` | Someone is typing in a conversation you joined. |
-| `ConversationAssigned` | A conversation was assigned or reassigned. |
-| `ConversationEscalated` | The assistant handed a conversation to your team. |
-| `QueueUpdated` | The queue of conversations waiting for a person changed. |
-| `ConversationClosed` | A conversation was resolved or closed. |
-| `MessageRead`, `ConversationRead` | Messages were read. |
-| `NotificationCreated` | You have a new notification, such as an @mention. |
+| Event | When | Payload |
+|---|---|---|
+| `MessageReceived` | A new message in a conversation you joined | The message: `id`, `conversationId`, `sender`, `senderId`, `content`, `type`, `createdAt`, `isAI`, `aiModel`, sources, `attachments`, `source`, `actions`, `replyOrigin`, `replyEngineName`, `products` |
+| `UserTyping` | A teammate is typing in a conversation you joined | `conversationId`, `userId`, `timestamp` |
+| `AssistantTyping` | The AI assistant starts or stops typing | `conversationId`, `isTyping` |
+| `MessageDraft` | An AI reply is streaming in | `conversationId`, `draftId`, `delta` |
+| `MessageDraftEnd` | The streamed reply is complete and saved | `conversationId`, `draftId`, `messageIds` |
+| `ConversationAssigned` | Assigned or reassigned | `conversationId`, `agentId`, `agentName`, `status` |
+| `ConversationEscalated` | The assistant handed the conversation to your team | `conversationId`, `status`, `queuePosition`, `queuedAt` |
+| `QueueUpdated` | The queue of conversations waiting for a person changed | `waitingCount`, `assignedCount`, `onlineAgentCount`, `averageWaitSeconds`, `agentLoads` (a list of `agentId`, `displayName`, `status`, `activeChats`, `maxConcurrentChats`; empty unless you can supervise) |
+| `ConversationClosed` | Resolved or closed | `conversationId` |
+| `ConversationInactivityWarning` | A conversation is about to close for inactivity | `conversationId`, `secondsUntilClose`, `warningBeforeCloseMinutes`, `closeAfterMinutes` |
+| `ContextRequired` | The assistant needs context before it can continue | `conversationId` |
+| `UnreadActivity` | Something new arrived; refetch your unread count | `conversationId` |
+| `MessageRead`, `ConversationRead` | Messages were read | Who read what |
+| `NotificationCreated` | You have a new notification, such as an @mention or an SLA warning | The notification |
+| `AgentStatusChanged` | A teammate's availability changed (supervisors and the person themselves) | `workspaceId`, `agentId`, `state`, `legacyStatus`, `reasonId`, `reasonName`, `reasonColour`, `since`, `seq`, `source`, `previousState`, `changedByName`, `note` |
+| `StatusChangedBySupervisor` | A supervisor changed your own status | Same payload as `AgentStatusChanged` |
+| `ForceSignOut` | You were signed out of the work queue | Same payload as `AgentStatusChanged` |
+
+### `/hubs/visitor` (the widget)
+
+Connect with `?conversationId=<id>&visitorToken=<token>`, the token returned when the conversation
+was created. The server refuses the connection when the token is wrong or the conversation is
+already resolved or closed. The connection can receive `MessageReceived` (messages from the
+assistant and people only, never the visitor's own), `ConversationAssigned` (with the status as the
+visitor sees it), `ConversationClosed`, `AssistantTyping`, `MessageDraft`, `MessageDraftEnd` and
+`ConversationInactivityWarning`. The only method is `Ping(conversationId)`, which tells Erghi the
+visitor is still there. It always applies to the conversation the connection was opened for. Use the
+[widget](./product/widgets.md) instead of building on this.
+
+### `/hubs/agent-runtime` (your own AI agent)
+
+This hub is how a [reply engine](#reply-engine-runtime) in "live connection" mode receives work. Connect
+with an API key token that has the `agent:runtime` scope and `?engineId=<engine id>`. The engine
+must be active, in live-connection mode and in the key's workspace; humans and visitors are refused,
+as is a revoked or expired key. An engine has a connection limit (5 by default).
+
+You receive `TurnRequested` (a request to write a reply, or a test ping), `TurnClaimed` and
+`TurnClosed`. You call these methods; each answers `{ "ok": true, "messageIds": [...] }` or
+`{ "ok": false, "code": "…", "error": "…", "reason": "…" }`, with codes such as `not_found`,
+`turn_closed`, `turn_superseded`, `validation_failed`, `handoff_unavailable` and `human_engaged`:
+
+| Method | Arguments | What it does |
+|---|---|---|
+| `Ack` | `turnId` | Claim the turn. The first ack wins. |
+| `Typing` | `turnId` | Show the visitor that a reply is coming. |
+| `ReplyDelta` | `turnId`, `streamId`, `delta` | Stream part of a reply. |
+| `ReplyComplete` | `turnId`, `body`, optional `streamId` | Send the finished reply (`body` is the same object as the REST reply request). |
+| `Handoff` | `turnId`, optional `reason` | Hand the conversation to a person. |
+| `Decline` | `turnId`, optional `reason` | Decline the turn so Erghi falls back. |
+| `TakeBack` | `conversationId`, optional `force` | Take a conversation back from a person. |
+| `Resume` | `lastSequence` | After a reconnect, re-send open turns after that sequence (up to 100). |
 
 ## Errors
 
