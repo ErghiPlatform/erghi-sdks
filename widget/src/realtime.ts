@@ -174,12 +174,21 @@ export class ConversationRealtimeClient {
   }
 }
 
-/** The value as an https URL string, or undefined. */
+/** Hosts a satisfaction-survey link may point to. */
+const SURVEY_HOSTS = ['app.erghi.ai'];
+
+/** The value as a survey-link URL string, or undefined: https only, host app.erghi.ai, no
+ * userinfo, path under /csat/. Anything else the server (or an attacker) sends is dropped. */
 export function httpsUrl(value: unknown): string | undefined {
   if (typeof value !== 'string') return undefined;
+  const text = value.trim();
   try {
-    const u = new URL(value.trim());
-    return u.protocol === 'https:' ? u.href : undefined;
+    const u = new URL(text);
+    if (u.protocol !== 'https:' || u.username || u.password) return undefined;
+    if (!SURVEY_HOSTS.includes(u.hostname.toLowerCase()) || u.port) return undefined;
+    if (!u.pathname.startsWith('/csat/')) return undefined;
+    if (/^https:\/\/[^/?#]*@/i.test(text)) return undefined;
+    return u.href;
   } catch {
     return undefined;
   }

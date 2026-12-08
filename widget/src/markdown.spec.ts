@@ -123,4 +123,23 @@ describe('renderLinkedText', () => {
     expect(t.querySelector('a')?.textContent).toBe('https://app.erghi.ai/csat/t1');
     expect(t.textContent).toBe('قيّم المحادثة: https://app.erghi.ai/csat/t1؟ شكراً');
   });
+
+  it('does not link a URL with userinfo', () => {
+    const t = linked('go to https://app.erghi.ai@evil.test/csat/x now');
+    expect(t.querySelector('a')).toBeNull();
+    expect(t.textContent).toBe('go to https://app.erghi.ai@evil.test/csat/x now');
+  });
+
+  it('does not link a URL whose visible host differs from the real host', () => {
+    expect(linked('https://аpp.erghi.ai/csat/x').querySelector('a')).toBeNull();
+  });
+});
+
+describe('renderMarkdown phishing guard', () => {
+  it('does not link userinfo or lookalike-host URLs in bot text', () => {
+    const t = document.createElement('div');
+    renderMarkdown(document, t, 'see https://app.erghi.ai@evil.test/x and https://аpp.erghi.ai/x');
+    expect(t.querySelector('a')).toBeNull();
+    expect(t.textContent).toContain('https://app.erghi.ai@evil.test/x');
+  });
 });

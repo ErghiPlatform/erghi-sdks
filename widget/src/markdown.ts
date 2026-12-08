@@ -28,6 +28,27 @@ function findClose(s: string, marker: string, from: number): number {
 const BARE_URL = /^https?:\/\/[^\s<>"'`]+/i;
 const URL_TRAIL = /[.,;:!?)\]}»”’،؛؟]+$/u;
 
+/**
+ * Phishing guard shared by every linkified URL. The visible text must be what the link opens:
+ * a URL with userinfo ("https://app.erghi.ai@evil.test/x" opens evil.test), or whose visible
+ * host differs from the host the browser will use (IDN/punycode lookalikes), stays plain text.
+ */
+export function safeLinkHref(text: string, protocols: string[]): string | null {
+  let u: URL;
+  try {
+    u = new URL(text);
+  } catch {
+    return null;
+  }
+  if (!protocols.includes(u.protocol) || !u.hostname) return null;
+  if (u.username || u.password) return null;
+  const authority = /^[a-z][a-z0-9+.-]*:\/\/([^/?#]*)/i.exec(text)?.[1] ?? '';
+  if (authority.includes('@')) return null;
+  const visibleHost = authority.replace(/:\d*$/, '').replace(/^\[|\]$/g, '').toLowerCase();
+  if (visibleHost.replace(/\.$/, '') !== u.hostname.replace(/^\[|\]$/g, '').replace(/\.$/, '')) return null;
+  return u.href;
+}
+
 /** A bare http or https URL starting at s[i], or null. Anything else (javascript:, data:, a
  * relative path) is never linked. */
 function linkUrl(s: string, i: number): { text: string; href: string } | null {
@@ -35,13 +56,8 @@ function linkUrl(s: string, i: number): { text: string; href: string } | null {
   const m = BARE_URL.exec(s.slice(i));
   if (!m) return null;
   const text = m[0].replace(URL_TRAIL, '');
-  try {
-    const u = new URL(text);
-    if ((u.protocol === 'http:' || u.protocol === 'https:') && u.hostname) return { text, href: u.href };
-  } catch {
-    return null;
-  }
-  return null;
+  const href = safeLinkHref(text, ['http:', 'https:']);
+  return href ? { text, href } : null;
 }
 
 function renderInline(doc: Document, s: string, parent: Node): void {
@@ -148,13 +164,7 @@ export function renderLinkedText(doc: Document, target: HTMLElement, text: strin
   for (const match of text.matchAll(HTTPS_URL)) {
     const start = match.index ?? 0;
     const url = match[0].replace(TRAILING_PUNCT, '');
-    let href: string | null = null;
-    try {
-      const parsed = new URL(url);
-      if (parsed.protocol === 'https:') href = parsed.href;
-    } catch {
-      href = null;
-    }
+    const href = safeLinkHref(url, ['https:']);
     if (!href) continue;
     if (start > last) target.appendChild(doc.createTextNode(text.slice(last, start)));
     const a = doc.createElement('a');

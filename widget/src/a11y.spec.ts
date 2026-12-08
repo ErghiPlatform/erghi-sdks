@@ -122,10 +122,28 @@ describe('survey link on close', () => {
     expect((shadow.getElementById('cf-messages')!.textContent ?? '').split('csat/abc').length - 1).toBe(1);
   });
 
-  it('keeps only https survey URLs from the event', () => {
+  it('shows a survey link sent as a system message before the close, and keeps it after', async () => {
+    const { widget, shadow } = await mount();
+    const w = widget as unknown as {
+      handleInboundMessage(m: { id: string; content: string; sender: string }): void;
+      handleSessionEnded(url?: string): void;
+    };
+    w.handleInboundMessage({ id: 'sys-1', sender: 'system', content: 'How did we do? https://app.erghi.ai/csat/tok-1' });
+    w.handleSessionEnded();
+    const links = shadow.querySelectorAll('#cf-messages a');
+    expect(links).toHaveLength(1);
+    expect(links[0].getAttribute('href')).toBe('https://app.erghi.ai/csat/tok-1');
+    expect(shadow.getElementById('cf-messages')!.textContent).toContain('This conversation has ended');
+  });
+
+  it('keeps only app.erghi.ai /csat/ https survey URLs from the event', () => {
     const { httpsUrl } = jest.requireActual('./realtime');
     expect(httpsUrl('https://app.erghi.ai/csat/x')).toBe('https://app.erghi.ai/csat/x');
-    expect(httpsUrl('http://x.test')).toBeUndefined();
+    expect(httpsUrl('http://app.erghi.ai/csat/x')).toBeUndefined();
+    expect(httpsUrl('https://evil.test/csat/x')).toBeUndefined();
+    expect(httpsUrl('https://app.erghi.ai@evil.test/csat/x')).toBeUndefined();
+    expect(httpsUrl('https://app.erghi.ai.evil.test/csat/x')).toBeUndefined();
+    expect(httpsUrl('https://app.erghi.ai/login')).toBeUndefined();
     expect(httpsUrl('javascript:alert(1)')).toBeUndefined();
     expect(httpsUrl(7)).toBeUndefined();
   });
