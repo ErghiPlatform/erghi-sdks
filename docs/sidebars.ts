@@ -26,6 +26,7 @@ const sidebars: SidebarsConfig = {
         'product/integrations',
         'product/team-and-security',
         'product/billing',
+        'product/metrics',
       ],
     },
     {
