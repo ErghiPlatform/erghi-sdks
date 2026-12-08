@@ -38,6 +38,7 @@ const sidebars: SidebarsConfig = {
       type: 'category',
       label: 'Developers',
       items: [
+        'developers/quickstart',
         'developers/sdks',
         'guides/CLIENT_CREDENTIALS_INTEGRATION',
         'guides/INBOX_AND_CONTACTS',
