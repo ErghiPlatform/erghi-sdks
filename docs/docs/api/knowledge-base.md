@@ -17,7 +17,7 @@ error from the AI service is passed on with its own status.
 |---|---|---|
 | `GET /api/v1/rag/documents` | none | The workspace's documents |
 | `POST /api/v1/rag/documents/ingest` | JSON `{ title, content, source?, kind? }` | Add a text document. `title` and `content` are required (`400 {"error":"title is required."}` or `content is required.`). `kind` set to the instruction kind stores it as staff guidance for the model rather than reference material. `source` is kept as the document's source link. Recorded in the audit log |
-| `POST /api/v1/rag/documents/upload` | multipart form with a `file` | Upload a file (PDF, TXT). `400` for a bad file, `415` for an unsupported type |
+| `POST /api/v1/rag/documents/upload` | multipart form with a `file` | Upload a file with a required `title` field. Allowed extensions: `.pdf`, `.docx`, `.txt`, `.text`, `.md`, `.markdown`, `.csv`. `400` for an empty file (`empty_file`) or a missing title, `413` over 10 MB, `415 unsupported_file_type`. The file is malware-scanned first |
 | `DELETE /api/v1/rag/documents/{documentId}` | none | `204` |
 | `POST /api/v1/rag/documents/{documentId}/retry-embedding` | none | Try embedding a document again |
 | `POST /api/v1/rag/qa` | JSON `{ question, answer }` | Add a question and answer pair. `400` if either is missing |
@@ -26,12 +26,12 @@ error from the AI service is passed on with its own status.
 | `POST /api/v1/rag/crawl` | JSON `{ rootUrl }` | Start a website crawl; `400` for a bad URL |
 | `GET /api/v1/rag/crawl/{jobId}` | none | Crawl job status |
 | `POST /api/v1/rag/crawl/{jobId}/cancel` | none | Cancel a crawl |
-| `POST /api/v1/rag/crawl/schedule` | JSON `{ rootUrl, intervalHours }` | Re-crawl on a schedule |
+| `POST /api/v1/rag/crawl/schedule` | JSON `{ rootUrl, intervalHours }` | Re-crawl on a schedule. `intervalHours` from 1 to 8760; `403` on a plan without scheduled re-crawl |
 | `GET /api/v1/rag/crawl/schedules` | none | List the schedules |
 | `DELETE /api/v1/rag/crawl/schedule/{id}` | none | `204`, or `404` |
 
 Not verified in this pass: the exact response fields of the AI-service-backed routes (list, upload, crawl,
-playground), the file size and type limits of `upload`, and the allowed range of `intervalHours`. Read a real
+playground). Read a real
 response before depending on a field.
 
 The same operations are available as MCP tools (`add_knowledge_document`, `search_knowledge_base`, and so on);
