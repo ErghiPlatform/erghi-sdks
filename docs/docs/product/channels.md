@@ -1,7 +1,7 @@
 ---
 sidebar_position: 3
 title: Channels
-description: Bring WhatsApp, email, Telegram, Facebook, Instagram and Shopify into one inbox, and get Slack alerts.
+description: Bring WhatsApp, email, Telegram, Facebook and Instagram into one inbox, and get Slack alerts.
 ---
 
 # Channels
@@ -69,7 +69,7 @@ For **comments**, choose how Erghi handles them:
 | **Automatic** | Erghi replies in public on its own when it can answer from your knowledge base. |
 
 You can also set a maximum number of public replies per hour, the sites replies may link to, and
-automatic hiding of spam, scams and abuse. **Social comments** in the sidebar shows the comment
+automatic hiding of spam, scams and abuse. **Comments** in the sidebar shows the comment
 queue, and **Reports → Social** shows how it's going.
 
 Connecting Facebook and Instagram opens to all businesses once Meta finishes reviewing our app.
@@ -82,23 +82,6 @@ Each teammate can also turn on a personal Slack ping for conversations assigned 
 
 ## Shopify
 
-**Erghi for Shopify** puts the assistant on your store without code.
-
-- **Install** the app from your Shopify admin. It creates an Erghi workspace for the store. Sign in
-  to Erghi with your store's email address; the first time, use **Forgot password** to set a
-  password.
-- **Turn on the chat** with the Erghi app embed in your theme editor, then **Save**. It changes no
-  theme code.
-- **Product catalog.** Erghi syncs your products and store policies so the assistant can answer
-  questions about them. With **product cards** on, it can show products with prices and an add to
-  cart button.
-- **Already use Erghi?** Choose **Connect an existing Erghi account** in the app to connect the store
-  to a workspace you own. A connected store adds its products and policies to your assistant on
-  every channel.
-- **Billing.** A workspace created from Shopify is billed through Shopify, on the same plans. You
-  manage the plan from the app in your Shopify admin.
-- **Privacy.** Shopify can send privacy requests (such as data erasure) about shoppers who chatted
-  on your store, and Erghi handles them.
-
-Connected stores are listed under **Deploy → API integrations**. Disconnecting a store removes its products
-and policies from your assistant and turns off its chat. Past conversations stay in your inbox.
+An Erghi app for Shopify is **coming soon**. It is not available to install yet, and nothing in your
+account depends on it. Until then, add the chat to a Shopify store by pasting the
+[widget snippet](./widgets.md) into your theme.

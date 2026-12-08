@@ -162,7 +162,7 @@ More examples: [example prompts](https://github.com/ErghiPlatform/erghi-mcp/blob
 
 ## What stays in the admin app
 
-Billing and plan changes, inviting team members and changing roles, API keys, integration credentials, the identity-verification secret, logo upload, custom domains and account deletion. The assistant will point you to [app.erghi.ai](https://app.erghi.ai) for these.
+Billing and plan changes, inviting team members and changing roles, API keys, integration credentials, the identity-verification secret and account deletion. Logo upload and removal and custom-domain setup are available through the server (scope `manage_workspace_identity`; `upload_logo` works only in stdio mode, because it reads a file from your computer). The assistant will point you to [app.erghi.ai](https://app.erghi.ai) for these.
 
 ## Configuration
 

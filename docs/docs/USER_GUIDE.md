@@ -75,8 +75,7 @@ HTML just before `</body>`:
 The chat bubble appears on your site. Send it a message: the conversation shows up in
 **Conversations**, and the checklist step turns green.
 
-Using Shopify? The Erghi app for Shopify adds the widget to your theme without code. See
-[Shopify](./product/channels.md#shopify).
+Using Shopify? A Shopify app is coming soon; until then paste the snippet into your theme.
 
 ## 4. Connect your other channels (optional)
 
