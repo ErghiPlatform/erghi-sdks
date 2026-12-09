@@ -178,7 +178,7 @@ These versions were on the package registries on 2026-12-10 (npm `@erghi-ai/sdk`
 `@erghi-ai/widget` 1.8.0, PyPI `erghi-sdk` 3.0.0, NuGet `Erghi.Sdk` 4.0.0).
 
 - **Default address.** `apiUrl` / `api_url` / `ApiUrl` defaults to `https://api.erghi.ai`, and the hub (WebSocket) address is derived from it.
-- **Identity tokens.** New `createIdentityToken` (JavaScript), `create_identity_token` (Python) and `ErghiHmac.CreateIdentityToken` (.NET) sign the JWT that the widget and `POST /api/conversations` accept (see [Visitor identity](../API_REFERENCE.md)). `generateIdentityHash` and its equivalents are deprecated: the server verifies the JWT, not an HMAC hash. The identity secret is the whole `whsec_...` string.
+- **Identity tokens.** New `createIdentityToken` (JavaScript), `create_identity_token` (Python) and `ErghiHmac.CreateIdentityToken` (.NET) sign the JWT that the widget and `POST /api/conversations` accept (see [Visitor identity](../API_REFERENCE.md)). The identity secret is the whole `whsec_...` string, prefix included.
 - **Webhook verification.** `verifyWebhookSignature(rawBody, headers, secret)`, `verify_webhook_signature` and `ErghiHmac.VerifyWebhookSignature` check the Standard Webhooks headers `webhook-id`, `webhook-timestamp` and `webhook-signature` (see [Webhooks](../api/webhooks.md)).
 - **JavaScript and Python** also gain `client.knowledge`, `client.webhooks` and `client.chat.createWidget` / `create_widget`.
 - **Widget 1.8.0.** Shows the satisfaction-survey link when a conversation is closed, and turns links in bot and agent replies into clickable links.
