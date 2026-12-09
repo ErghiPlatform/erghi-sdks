@@ -10,9 +10,8 @@ pip install erghi-sdk
 
 ## Quick Start
 
-Always set `api_url` to `https://api.erghi.ai`, and `ws_url` to `wss://api.erghi.ai` if you use
-real-time events. Both default to a local development server (`http://localhost:5000` and
-`ws://localhost:5002`).
+`api_url` defaults to `https://api.erghi.ai`, and the real-time hub URL (`ws_url`) is derived from
+it. Set `api_url` only to point at a local or self-hosted stack.
 
 ### As your workspace, with an API key
 
@@ -123,6 +122,26 @@ conversation = await client.chat.create_conversation(
 )
 ```
 
+### Chatting as the end user (visitor)
+
+`create_conversation` returns a per-conversation `visitor_token` and the client keeps it. Every
+later call for that conversation (messages, attachments, voice) sends it as `X-Visitor-Token`
+automatically. To resume after a restart, persist `conversation.id` and `conversation.visitor_token`
+yourself and call `client.set_visitor_token(conversation_id, token)`.
+
+```python
+client = ErghiClient(api_url="https://api.erghi.ai")  # no credentials
+conv = await client.chat.create_conversation(widget_id="widget-id")
+await client.chat.send_message(conv.id, content="When is my next payout?")
+page = await client.chat.get_messages(conv.id)
+```
+
+`close_conversation` and `mark_as_read` are operator calls: use a teammate's access token (an API key
+works for everything except `mark_as_read`). With an API key, `chat`, `contacts` (list, get, update)
+and the conversation labels and notes calls use the key-capable `/api/v1/agent/*` routes. Contact
+block, unblock, erase, notes and merge, and `set_conversation_labels`, need a teammate's token, and
+`contacts.list(blocked=...)` is not available with a key.
+
 ### Send Message
 
 ```python
@@ -206,28 +225,46 @@ client.workspace.switch_workspace("workspace-id")
 
 ## Identity Verification & Webhooks (Server-Side)
 
-`generate_identity_hash` and `verify_webhook_signature` are stateless module-level functions —
-they don't need an `ErghiClient` instance. Only call them from your backend; never ship your
-widget secret key or webhook secret to the browser.
+`create_identity_token` and `verify_webhook_signature` are stateless module-level functions; they
+don't need an `ErghiClient` instance. Only call them from your backend. Never ship your widget
+identity secret or webhook secret to the browser.
 
 ```python
-from erghi import generate_identity_hash, verify_webhook_signature
+from erghi import create_identity_token, verify_webhook_signature
 
-# On your server, after the user logs in:
-identity_hash = generate_identity_hash(
-    visitor_id=str(current_user.id),
-    secret_key=settings.ERGHI_WIDGET_SECRET,
+# On your server, after the user logs in. The secret is the widget identity secret from the
+# dashboard, used as the WHOLE string exactly as shown, including its `whsec_` prefix.
+identity_token = create_identity_token(
+    str(current_user.id),
+    settings.ERGHI_WIDGET_SECRET,
+    expires_in_seconds=3600,               # the server rejects more than 24 hours
+    claims={"email": current_user.email},  # becomes {{identity.email}}
 )
-# Send `identity_hash` and `current_user.id` to your frontend for use with the widget.
+# Hand `identity_token` to the widget (`data-identity-token`) or to
+# `client.chat.create_conversation(widget_id, identity_token=identity_token)`.
 
-# In your webhook handler (use the raw body, not the parsed JSON):
+# In your webhook handler. Use the raw body, not the parsed JSON. Erghi signs deliveries with
+# the Standard Webhooks headers webhook-id, webhook-timestamp and webhook-signature.
 def handle_webhook(request):
-    signature = request.headers.get("X-Erghi-Signature", "")
-    if not verify_webhook_signature(request.body.decode("utf-8"), signature, settings.ERGHI_WEBHOOK_SECRET):
+    if not verify_webhook_signature(request.body, request.headers, settings.ERGHI_WEBHOOK_SECRET):
         return HttpResponseUnauthorized("Invalid signature")
 
     event = json.loads(request.body)
     # ... handle event
+```
+
+`verify_webhook(secret, headers, body)` does the same check but raises a typed reason (bad
+signature, stale timestamp). `generate_identity_hash` is deprecated: superseded by signed
+identity tokens (`create_identity_token`); the hash still works for GUID visitor ids.
+
+## Widgets, knowledge base and webhooks
+
+```python
+await client.chat.create_widget("Support", "support", allowed_domains=["https://shop.example.com"])
+await client.knowledge.add_document("Returns", "Returns are accepted within 30 days...")
+hits = await client.knowledge.search("refund policy")
+hook = await client.webhooks.create("https://example.com/hooks/erghi", ["conversation.created"])
+# hook["secret"] (whsec_...) is returned once. Store it for verify_webhook_signature.
 ```
 
 ## Reply Engine (your own agent answers visitors)
@@ -347,11 +384,11 @@ reveal_type(user)  # Revealed type is "User"
 
 ```python
 client = ErghiClient(
-    # API base URL (default: http://localhost:5000, a local development server)
+    # API base URL (default: https://api.erghi.ai; use http://localhost:5080 for the local Docker stack)
     api_url="https://api.erghi.ai",
 
     # Real-time hub base URL; the client connects to {ws_url}/hubs/chat
-    # (default: ws://localhost:5002, a local development server)
+    # (default: derived from api_url)
     ws_url="wss://api.erghi.ai",
 
     # An API key's client ID and secret, exchanged for a token automatically

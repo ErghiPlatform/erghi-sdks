@@ -1,3 +1,21 @@
+## 4.0.0 (2026-12-08)
+
+BREAKING: the default `ErghiConfig.ApiUrl` (and `AgentRuntimeClientOptions.ApiUrl`) is now `https://api.erghi.ai` (it was `http://localhost:5000`). Set `ApiUrl` explicitly to target a local stack. The hub URL was already derived from `ApiUrl` and still is.
+
+- New: `ErghiHmac.CreateIdentityToken(subject, secret, lifetime, claims)` signs the JWT identity token the server verifies (secret used as the whole string, including `whsec_`).
+- Obsolete: `ErghiHmac.GenerateIdentityHash` (superseded by signed identity tokens; the hash still works for GUID visitor ids).
+- Fix: `ErghiHmac.VerifyWebhookSignature(payload, header => ..., secret)` verifies the real Standard Webhooks signature. The old `(payload, signature, secret)` overload is obsolete: it checks `X-Erghi-Signature`, which the server never sends.
+- `Message.SenderId` stays nullable (null on the visitor surface).
+
+## 3.5.0 (2026-12-08) - folded into 4.0.0, never published
+
+These changes shipped as part of 4.0.0.
+
+- Fix: a visitor client now works. `Chat.CreateConversationAsync` keeps the per-conversation visitor token the platform returns (new `Conversation.VisitorToken`) and sends it as `X-Visitor-Token` on every later call for that conversation (get, messages, send, attachments). Before this, every call after creation answered 401 "A valid visitor token is required for this conversation". To resume a conversation after a restart, store the token and call `client.SetVisitorToken(conversationId, token)`; `GetVisitorToken` and `ClearVisitorToken` are also available. A client that holds a conversation's token acts as that visitor; a client with only a client id and secret keeps using the agent routes.
+- Fix: API-key clients now use the key-capable routes where the platform has them: `Contacts` list, get and update use `/api/v1/agent/contacts`, conversation labels (get, add, remove) and notes (list, create) use the agent conversation routes, and `AssignConversationAsync` uses `/api/v1/agent/conversations/{id}/assign`. Teammate-only calls (mark as read, set labels, contact block, unblock, erase, notes and merge) are documented as such, and `Contacts.ListAsync` with the `blocked` filter and an API key throws `ErghiException` with code `BLOCKED_FILTER_NOT_SUPPORTED_FOR_API_KEYS`.
+- Security: `Microsoft.AspNetCore.SignalR.Client` and `Microsoft.Extensions.Http` move to 10.0.15, which pulls `Microsoft.AspNetCore.SignalR.Common` 10.0.13 or later and clears GHSA-334f-vvp4-7g6p (the SDK previously resolved the vulnerable 10.0.0). The explicit `System.Text.Json` reference is dropped; the framework version is used.
+
+
 ## 3.4.0 (2026-11-24)
 
 - New: contact merge on `client.Contacts`: `ListMergeSuggestionsAsync` (pairs that share a verified email or phone number, never a name; at most 100), `MergeAsync(targetContactId, sourceContactId)` and `DismissMergeSuggestionAsync`. `MergeAsync` is **irreversible**: the source contact's conversations, notes and channel identities move to the target, and the source contact is deleted. It needs a signed-in teammate's token with `manage_contacts` who can see every conversation; a teammate limited to some inboxes gets 403 `contact_out_of_scope`, and an API key gets 403 (`manage_contacts` is never grantable to a key). A conflict answers 409 with `ServerCode` `merge_conflicting_identities`. Needs the platform release that adds these routes (the Erghi deploy planned for 1 December); an older platform answers 404.

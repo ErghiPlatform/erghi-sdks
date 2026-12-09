@@ -1,4 +1,4 @@
-import ErghiWidget, { clampCornerRadius, safeLogoUrl } from './index';
+import ErghiWidget, { clampCornerRadius, defaultApiUrl, safeLogoUrl } from './index';
 import { contrast, DARK_SURFACE, LIGHT_SURFACE, MIN_TEXT_CONTRAST, normalizeHex, readableAccent } from './color';
 import { radii } from './styles';
 
@@ -288,5 +288,20 @@ describe('chat features and the Free-plan badge', () => {
     expect(badge.href).toContain('https://erghi.ai/');
     expect(badge.target).toBe('_blank');
     widget.destroy();
+  });
+});
+
+describe('default API URL', () => {
+  it('is production for a customer site', () => {
+    expect(defaultApiUrl('shop.example.com')).toBe('https://api.erghi.ai');
+    expect(defaultApiUrl('localhost.evil.com')).toBe('https://api.erghi.ai');
+    expect(defaultApiUrl('')).toBe('https://api.erghi.ai');
+  });
+
+  it('is the local stack only when the page itself is on localhost', () => {
+    expect(defaultApiUrl('localhost')).toBe('http://localhost:5080');
+    expect(defaultApiUrl('127.0.0.1')).toBe('http://localhost:5080');
+    expect(defaultApiUrl('[::1]')).toBe('http://localhost:5080');
+    expect(defaultApiUrl('shop.localhost')).toBe('http://localhost:5080');
   });
 });

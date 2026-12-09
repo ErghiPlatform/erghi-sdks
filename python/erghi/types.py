@@ -114,7 +114,22 @@ class Attachment(BaseModel):
         populate_by_name = True
 
 
-class Message(BaseModel):
+class _LegacyDictAccess(BaseModel):
+    """``item["workspaceId"]`` / ``item.get("id")`` still work on typed items.
+
+    ``chat.list_conversations`` and ``chat.get_messages`` used to return the raw camelCase JSON
+    dicts in ``.data``. They now return models; this keeps old ``item["field"]`` code running.
+    Prefer attribute access (``item.workspace_id``) in new code.
+    """
+
+    def __getitem__(self, key: str) -> Any:
+        return self.model_dump(by_alias=True)[key]
+
+    def get(self, key: str, default: Any = None) -> Any:
+        return self.model_dump(by_alias=True).get(key, default)
+
+
+class Message(_LegacyDictAccess):
     """Chat message"""
 
     id: str
@@ -142,7 +157,7 @@ class Message(BaseModel):
         return value.lower() if isinstance(value, str) else value
 
 
-class Conversation(BaseModel):
+class Conversation(_LegacyDictAccess):
     """Chat conversation"""
 
     id: str
@@ -159,6 +174,9 @@ class Conversation(BaseModel):
     started_at: datetime = Field(alias="startedAt")
     closed_at: Optional[datetime] = Field(None, alias="closedAt")
     metadata: Optional[Dict[str, Any]] = None
+    # Only in the response to ``chat.create_conversation``: the visitor's credential for this
+    # conversation. The client stores it and sends it as ``X-Visitor-Token``; keep it to resume.
+    visitor_token: Optional[str] = Field(None, alias="visitorToken", repr=False)
 
     class Config:
         populate_by_name = True
@@ -280,6 +298,18 @@ class PaginatedResponse(BaseModel):
 
     class Config:
         populate_by_name = True
+
+
+class ConversationPage(PaginatedResponse):
+    """A page of conversations (``chat.list_conversations``)."""
+
+    data: List[Conversation]
+
+
+class MessagePage(PaginatedResponse):
+    """A page of messages (``chat.get_messages``)."""
+
+    data: List[Message]
 
 
 # ---------------------------------------------------------------------------

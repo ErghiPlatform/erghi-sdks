@@ -18,6 +18,7 @@ import { AuthResource } from './resources/auth';
 import { ChatResource } from './resources/chat';
 import { WorkspaceResource } from './resources/workspace';
 import { InsightsResource } from './resources/insights';
+import { KnowledgeResource, WebhooksResource } from './resources/platform';
 import { InboxResource } from './resources/inbox';
 import { WorkforceResource } from './resources/workforce';
 import { SocialResource } from './resources/social';
@@ -52,6 +53,9 @@ function pageEvents():
   return scope.window && scope.document ? { window: scope.window, document: scope.document } : undefined;
 }
 
+/** Default API base URL: the hosted Erghi platform. Pass `apiUrl` to target a local stack. */
+export const PRODUCTION_API_URL = 'https://api.erghi.ai';
+
 export class ErghiClient extends EventEmitter<WebSocketEvents> {
   private config: Required<ErghiConfig>;
   private httpClient: AxiosInstance;
@@ -66,6 +70,8 @@ export class ErghiClient extends EventEmitter<WebSocketEvents> {
   public readonly chat: ChatResource;
   public readonly workspace: WorkspaceResource;
   public readonly insights: InsightsResource;
+  public readonly knowledge: KnowledgeResource;
+  public readonly webhooks: WebhooksResource;
   public readonly inbox: InboxResource;
   public readonly workforce: WorkforceResource;
   public readonly social: SocialResource;
@@ -77,8 +83,10 @@ export class ErghiClient extends EventEmitter<WebSocketEvents> {
     super();
     
     this.config = {
-      apiUrl: config.apiUrl || 'http://localhost:5000',
-      wsUrl: config.wsUrl || 'ws://localhost:5002',
+      apiUrl: (config.apiUrl || PRODUCTION_API_URL).replace(/\/+$/, ''),
+      // The real-time hub is served by the same gateway as the REST API, so unless the caller
+      // overrides it the hub URL is derived from apiUrl (SignalR accepts http(s) base URLs).
+      wsUrl: (config.wsUrl || config.apiUrl || PRODUCTION_API_URL).replace(/\/+$/, ''),
       apiKey: config.apiKey || '',
       accessToken: config.accessToken || '',
       clientId: config.clientId || '',
@@ -137,6 +145,8 @@ export class ErghiClient extends EventEmitter<WebSocketEvents> {
     this.chat = new ChatResource(this);
     this.workspace = new WorkspaceResource(this);
     this.insights = new InsightsResource(this);
+    this.knowledge = new KnowledgeResource(this);
+    this.webhooks = new WebhooksResource(this);
     this.inbox = new InboxResource(this);
     this.workforce = new WorkforceResource(this);
     this.social = new SocialResource(this);

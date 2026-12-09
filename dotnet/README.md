@@ -35,8 +35,8 @@ Install-Package Erghi.SDK
 
 ## Quick Start
 
-Always set `ApiUrl` to `https://api.erghi.ai`. It defaults to a local development server
-(`http://localhost:5000`). The real-time hub URL is derived from it (`{ApiUrl}/hubs/chat`).
+`ApiUrl` defaults to `https://api.erghi.ai`; set it only for a local or self-hosted stack
+(for example `http://localhost:5080`). The real-time hub URL is derived from it (`{ApiUrl}/hubs/chat`).
 
 ### As your workspace, with an API key
 
@@ -92,7 +92,7 @@ platform ignores. Use `ClientId` and `ClientSecret`, or `AccessToken`.
 ```csharp
 var config = new ErghiConfig
 {
-    // Base URL of the Erghi API gateway (default: http://localhost:5000, a local development server)
+    // Base URL of the Erghi API gateway (default: https://api.erghi.ai; use http://localhost:5080 for the local Docker stack)
     ApiUrl = "https://api.erghi.ai",
 
     // Optional: override SignalR hub URL (derived from ApiUrl when not set)
@@ -176,6 +176,19 @@ var conversation = await client.Chat.CreateConversationAsync(
     )
 );
 ```
+
+### Chatting as the end user (visitor)
+
+`CreateConversationAsync` returns a per-conversation `VisitorToken` and the client keeps it. Every
+later call for that conversation (messages, attachments) sends it as `X-Visitor-Token`
+automatically. To resume after a restart, persist `conversation.Id` and `conversation.VisitorToken`
+yourself and call `client.SetVisitorToken(conversationId, token)`.
+
+`CloseConversationAsync` and mark-as-read are operator calls: use a teammate's access token (an API
+key works for everything except mark-as-read). With an API key, `Chat` and `Contacts` (list, get,
+update) and the conversation labels and notes calls use the key-capable `/api/v1/agent/*` routes.
+Contact block, unblock, erase, notes and merge, and set-labels, need a teammate's token, and the
+`blocked` filter on `Contacts.ListAsync` is not available with a key.
 
 ### Send a Message
 
@@ -261,18 +274,25 @@ await client.DisconnectAsync();
 
 ## Identity Verification & Webhooks
 
-`ErghiHmac` is a static utility for server-side use only — never call it from a browser or mobile
-client, since it requires your workspace's secret key.
+`ErghiHmac` is a static utility for server-side use only. Never call it from a browser or mobile
+client, since it requires your workspace's secret.
 
 ```csharp
 using Erghi.SDK;
 
-// On your backend, after the user logs in:
-var identityHash = ErghiHmac.GenerateIdentityHash(currentUser.Id, Environment.GetEnvironmentVariable("ERGHI_WIDGET_SECRET")!);
-// Send `identityHash` and `currentUser.Id` to your frontend so the widget can prove the visitor's identity.
+// On your backend, after the user logs in. The secret is the widget identity secret from the
+// dashboard, used as the WHOLE string exactly as shown, including its `whsec_` prefix.
+var identityToken = ErghiHmac.CreateIdentityToken(
+    currentUser.Id, Environment.GetEnvironmentVariable("ERGHI_WIDGET_SECRET")!,
+    lifetime: TimeSpan.FromHours(1),   // the server rejects more than 24 hours
+    claims: new Dictionary<string, object> { ["email"] = currentUser.Email });
+// Hand `identityToken` to the widget (data-identity-token) or to conversation creation.
 ```
 
-Verifying an incoming webhook:
+`GenerateIdentityHash` is obsolete: superseded by signed identity tokens (`CreateIdentityToken`); the hash still works for GUID visitor ids.
+
+Verifying an incoming webhook (Erghi signs with the Standard Webhooks headers `webhook-id`,
+`webhook-timestamp` and `webhook-signature`; use the raw body):
 
 ```csharp
 using Erghi.SDK;
@@ -282,9 +302,8 @@ public async Task<IActionResult> HandleWebhook()
 {
     using var reader = new StreamReader(Request.Body);
     var payload = await reader.ReadToEndAsync();
-    var signature = Request.Headers["X-Erghi-Signature"].ToString();
 
-    if (!ErghiHmac.VerifyWebhookSignature(payload, signature, _webhookSecret))
+    if (!ErghiHmac.VerifyWebhookSignature(payload, name => Request.Headers[name].ToString(), _webhookSecret))
     {
         return Unauthorized();
     }
@@ -293,6 +312,8 @@ public async Task<IActionResult> HandleWebhook()
     return Ok();
 }
 ```
+
+`ErghiWebhooks.Verify` does the same check but throws a typed reason.
 
 ## Reply Engine (your own agent answers your widget)
 

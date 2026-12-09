@@ -129,6 +129,14 @@ final message = await client.chat.sendMessage(
 await client.chat.markAsRead(conversation.id);
 ```
 
+#### Chatting as the end user (visitor)
+
+`createConversation` returns a per-conversation `visitorToken` and the client keeps it. Every
+later call for that conversation sends it as `X-Visitor-Token` automatically. To resume after a
+restart, persist `conversation.id` and `conversation.visitorToken` yourself and call
+`client.chat.setVisitorToken(conversationId, token)`. `closeConversation` and `markAsRead` are operator calls:
+use a teammate's access token (an API key works for `closeConversation`, not `markAsRead`).
+
 ### Real-Time with WebSocket
 
 ```dart

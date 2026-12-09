@@ -20,11 +20,15 @@ export type RealtimeMessage = {
   products?: ProductCard[];
   /** "campaign" for a proactive widget message the server stored. */
   source?: string | null;
+  /** Display name of the teammate who wrote an agent message, when the payload carries it. */
+  senderName?: string;
 };
 
 export type RealtimeHandlers = {
   onMessage: (message: RealtimeMessage) => void;
-  onClosed?: () => void;
+  /** The conversation ended. `surveyUrl` is the satisfaction-survey link, when the server sends one
+   * in the event (https only; anything else is dropped). */
+  onClosed?: (payload: { surveyUrl?: string }) => void;
   onStateChange?: (connected: boolean) => void;
   onEscalated?: (payload: { queuePosition: number }) => void;
   onAssigned?: (payload: { agentName: string }) => void;
@@ -89,7 +93,8 @@ export class ConversationRealtimeClient {
       if (message) handlers.onMessage(message);
     });
 
-    this.hub.on('ConversationClosed', () => handlers.onClosed?.());
+    this.hub.on('ConversationClosed', (raw?: Record<string, unknown>) =>
+      handlers.onClosed?.({ surveyUrl: httpsUrl(raw?.['surveyUrl'] ?? raw?.['SurveyUrl']) }));
 
     this.hub.on('ConversationEscalated', (raw: Record<string, unknown>) => {
       handlers.onEscalated?.({
@@ -99,7 +104,7 @@ export class ConversationRealtimeClient {
 
     this.hub.on('ConversationAssigned', (raw: Record<string, unknown>) => {
       handlers.onAssigned?.({
-        agentName: String(raw['agentName'] ?? 'Support Agent'),
+        agentName: String(raw['agentName'] ?? raw['AgentName'] ?? ''),
       });
     });
 
@@ -169,6 +174,26 @@ export class ConversationRealtimeClient {
   }
 }
 
+/** Hosts a satisfaction-survey link may point to. */
+const SURVEY_HOSTS = ['app.erghi.ai'];
+
+/** The value as a survey-link URL string, or undefined: https only, host app.erghi.ai, no
+ * userinfo, path under /csat/. Anything else the server (or an attacker) sends is dropped. */
+export function httpsUrl(value: unknown): string | undefined {
+  if (typeof value !== 'string') return undefined;
+  const text = value.trim();
+  try {
+    const u = new URL(text);
+    if (u.protocol !== 'https:' || u.username || u.password) return undefined;
+    if (!SURVEY_HOSTS.includes(u.hostname.toLowerCase()) || u.port) return undefined;
+    if (!u.pathname.startsWith('/csat/')) return undefined;
+    if (/^https:\/\/[^/?#]*@/i.test(text)) return undefined;
+    return u.href;
+  } catch {
+    return undefined;
+  }
+}
+
 function normalizeSources(raw: unknown): RealtimeMessageSource[] | undefined {
   if (!Array.isArray(raw)) return undefined;
   const sources = raw
@@ -183,6 +208,16 @@ function normalizeSources(raw: unknown): RealtimeMessageSource[] | undefined {
     })
     .filter((s): s is RealtimeMessageSource => s !== null);
   return sources.length > 0 ? sources : undefined;
+}
+
+/** The agent's display name on a message payload, or undefined. senderId is never needed (the
+ * visitor surface may send it as null) and is not read. */
+export function agentDisplayName(raw: Record<string, unknown>): string | undefined {
+  for (const key of ['senderName', 'SenderName', 'agentName', 'AgentName', 'senderDisplayName']) {
+    const v = raw[key];
+    if (typeof v === 'string' && v.trim()) return v.trim().slice(0, 80);
+  }
+  return undefined;
 }
 
 function normalizeMessage(raw: Record<string, unknown>): RealtimeMessage | null {
@@ -200,5 +235,6 @@ function normalizeMessage(raw: Record<string, unknown>): RealtimeMessage | null 
     actions: normalizeActions(raw['actions'] ?? raw['Actions']),
     products: normalizeProducts(raw['products'] ?? raw['Products']),
     source: typeof (raw['source'] ?? raw['Source']) === 'string' ? String(raw['source'] ?? raw['Source']) : null,
+    senderName: agentDisplayName(raw),
   };
 }

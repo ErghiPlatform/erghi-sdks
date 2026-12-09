@@ -29,6 +29,7 @@ from .resources.chat import ChatResource
 from .resources.contacts import ContactsResource
 from .resources.inbox import InboxResource
 from .resources.insights import InsightsResource
+from .resources.platform import KnowledgeResource, WebhooksResource
 from .resources.reply_engines import AgentRuntimeResource, ReplyEnginesResource
 from .resources.social import SocialResource
 from .resources.workforce import WorkforceResource
@@ -51,13 +52,24 @@ _HUB_EVENT_MAP = {
 }
 
 
+PRODUCTION_API_URL = "https://api.erghi.ai"
+
+
+def _ws_scheme(url: str) -> str:
+    """http(s) hub URLs connect over ws(s)."""
+    for http, ws in (("https://", "wss://"), ("http://", "ws://")):
+        if url.startswith(http):
+            return ws + url[len(http) :]
+    return url
+
+
 class ErghiClient:
     """Main Erghi SDK Client"""
 
     def __init__(
         self,
-        api_url: str = "http://localhost:5000",
-        ws_url: str = "ws://localhost:5002",
+        api_url: str = PRODUCTION_API_URL,
+        ws_url: str | None = None,
         api_key: str | None = None,
         access_token: str | None = None,
         client_id: str | None = None,
@@ -71,8 +83,8 @@ class ErghiClient:
         Initialize Erghi client
 
         Args:
-            api_url: API base URL
-            ws_url: WebSocket URL
+            api_url: API base URL (default https://api.erghi.ai)
+            ws_url: Real-time hub base URL (default: derived from api_url)
             api_key: API key for authentication
             access_token: Access token (JWT)
             client_id: Client ID for M2M authentication
@@ -82,8 +94,9 @@ class ErghiClient:
             timeout: Request timeout in seconds
             debug: Enable debug logging
         """
+        api_url = api_url.rstrip("/")
         self.api_url = api_url
-        self.ws_url = ws_url
+        self.ws_url = (ws_url or api_url).rstrip("/")
         self.api_key = api_key
         self.access_token = access_token
         self.client_id = client_id
@@ -91,6 +104,8 @@ class ErghiClient:
         self.workspace_id = workspace_id
         self.account_id = account_id
         self.visitor_id: str | None = None
+        # conversation id -> visitor token (the credential a visitor holds for its own conversation)
+        self._visitor_tokens: dict[str, str] = {}
         self.timeout = timeout
         self.debug = debug
 
@@ -118,6 +133,8 @@ class ErghiClient:
         self.chat = ChatResource(self)
         self.workspace = WorkspaceResource(self)
         self.insights = InsightsResource(self)
+        self.knowledge = KnowledgeResource(self)
+        self.webhooks = WebhooksResource(self)
         self.inbox = InboxResource(self)
         self.workforce = WorkforceResource(self)
         self.social = SocialResource(self)
@@ -298,6 +315,25 @@ class ErghiClient:
         """Set access token"""
         self.access_token = token
 
+    def set_visitor_token(self, conversation_id: str, visitor_token: str) -> None:
+        """Remember a conversation's visitor token (``chat.create_conversation`` does this itself).
+
+        Call it to resume a conversation created earlier, with the ``visitor_token`` you stored.
+        """
+        self._visitor_tokens[conversation_id] = visitor_token
+
+    def get_visitor_token(self, conversation_id: str) -> str | None:
+        """The visitor token held for a conversation, if any."""
+        return self._visitor_tokens.get(conversation_id)
+
+    def clear_visitor_token(self, conversation_id: str) -> None:
+        """Forget a conversation's visitor token."""
+        self._visitor_tokens.pop(conversation_id, None)
+
+    def uses_client_credentials(self) -> bool:
+        """True when this client signs in with an API key's ``client_id`` + ``client_secret``."""
+        return bool(self.client_id and self.client_secret)
+
     def set_workspace_id(self, workspace_id: str) -> None:
         """Set workspace ID"""
         self.workspace_id = workspace_id
@@ -316,7 +352,7 @@ class ErghiClient:
         try:
             connection_token = await self._negotiate()
             ws_url = (
-                f"{self.ws_url}/hubs/chat?id={connection_token}"
+                f"{_ws_scheme(self.ws_url)}/hubs/chat?id={connection_token}"
                 f"&access_token={self.access_token or ''}"
             )
             self._ws = await websockets.connect(ws_url)
@@ -338,7 +374,7 @@ class ErghiClient:
         """POST /hubs/chat/negotiate to obtain the connection token the WebSocket URL needs.
         Requests negotiateVersion=1 explicitly and prefers connectionToken (that version's
         field) over connectionId (the older/v0 field) if both are present."""
-        scheme = "https" if self.ws_url.startswith("wss://") else "http"
+        scheme = "https" if self.ws_url.startswith(("wss://", "https://")) else "http"
         base = scheme + "://" + self.ws_url.split("://", 1)[-1]
         url = urljoin(base + "/", "hubs/chat/negotiate")
 

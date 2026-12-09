@@ -16,6 +16,12 @@ class Conversation extends Equatable {
   final Message? lastMessage;
   final int unreadCount;
 
+  /// Only in the response to `chat.createConversation`: the visitor's credential for this
+  /// conversation (kept by the client and sent as `X-Visitor-Token`). Persist it to resume the chat.
+  /// A bearer credential: never log it, and it is left out of [toJson].
+  @JsonKey(includeToJson: false)
+  final String? visitorToken;
+
   const Conversation({
     required this.id,
     required this.widgetId,
@@ -27,6 +33,7 @@ class Conversation extends Equatable {
     required this.updatedAt,
     this.lastMessage,
     this.unreadCount = 0,
+    this.visitorToken,
   });
 
   /// Reads what the API sends: PascalCase status ("Open"), `assignedAgentId` and `startedAt`
@@ -46,6 +53,7 @@ class Conversation extends Equatable {
           (json['updatedAt'] ?? json['closedAt'] ?? started) as String),
       lastMessage: last is Map<String, dynamic> ? Message.fromJson(last) : null,
       unreadCount: (json['unreadCount'] as num?)?.toInt() ?? 0,
+      visitorToken: json['visitorToken'] as String?,
     );
   }
   Map<String, dynamic> toJson() => _$ConversationToJson(this);
@@ -62,6 +70,7 @@ class Conversation extends Equatable {
         updatedAt,
         lastMessage,
         unreadCount,
+        visitorToken,
       ];
 }
 

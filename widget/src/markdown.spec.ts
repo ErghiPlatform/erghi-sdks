@@ -60,6 +60,41 @@ describe('renderMarkdown', () => {
   });
 });
 
+describe('links in bot and agent messages', () => {
+  function rendered(text: string): HTMLElement {
+    const t = document.createElement('div');
+    renderMarkdown(document, t, text);
+    return t;
+  }
+
+  it('links http and https URLs with a safe rel and target', () => {
+    const t = rendered('See https://erghi.ai/pricing, or http://shop.test/a?b=1.');
+    const links = t.querySelectorAll('a');
+    expect(links).toHaveLength(2);
+    expect(links[0].getAttribute('href')).toBe('https://erghi.ai/pricing');
+    expect(links[0].getAttribute('target')).toBe('_blank');
+    expect(links[0].getAttribute('rel')).toBe('noopener noreferrer nofollow');
+    expect(links[1].getAttribute('href')).toBe('http://shop.test/a?b=1');
+    expect(t.textContent).toBe('See https://erghi.ai/pricing, or http://shop.test/a?b=1.');
+  });
+
+  it('never links javascript:, data:, markdown syntax or markup', () => {
+    const t = rendered('javascript:alert(1) data:text/html,x [x](javascript:alert(1)) <a href=javascript:x>y</a> ftp://x.test');
+    expect(t.querySelector('a')).toBeNull();
+    expect(t.textContent).toContain('javascript:alert(1)');
+  });
+
+  it('escapes markup around a link', () => {
+    const t = rendered('<img src=x onerror=1> https://x.test/a');
+    expect(t.querySelector('img')).toBeNull();
+    expect(t.querySelectorAll('a')).toHaveLength(1);
+  });
+
+  it('does not link a URL glued to a word', () => {
+    expect(rendered('xhttps://x.test').querySelector('a')).toBeNull();
+  });
+});
+
 describe('renderLinkedText', () => {
   function linked(text: string): HTMLElement {
     const t = document.createElement('div');
@@ -87,5 +122,24 @@ describe('renderLinkedText', () => {
     const t = linked('قيّم المحادثة: https://app.erghi.ai/csat/t1؟ شكراً');
     expect(t.querySelector('a')?.textContent).toBe('https://app.erghi.ai/csat/t1');
     expect(t.textContent).toBe('قيّم المحادثة: https://app.erghi.ai/csat/t1؟ شكراً');
+  });
+
+  it('does not link a URL with userinfo', () => {
+    const t = linked('go to https://app.erghi.ai@evil.test/csat/x now');
+    expect(t.querySelector('a')).toBeNull();
+    expect(t.textContent).toBe('go to https://app.erghi.ai@evil.test/csat/x now');
+  });
+
+  it('does not link a URL whose visible host differs from the real host', () => {
+    expect(linked('https://аpp.erghi.ai/csat/x').querySelector('a')).toBeNull();
+  });
+});
+
+describe('renderMarkdown phishing guard', () => {
+  it('does not link userinfo or lookalike-host URLs in bot text', () => {
+    const t = document.createElement('div');
+    renderMarkdown(document, t, 'see https://app.erghi.ai@evil.test/x and https://аpp.erghi.ai/x');
+    expect(t.querySelector('a')).toBeNull();
+    expect(t.textContent).toContain('https://app.erghi.ai@evil.test/x');
   });
 });

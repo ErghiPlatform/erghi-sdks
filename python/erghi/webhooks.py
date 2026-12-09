@@ -28,7 +28,8 @@ DEFAULT_TOLERANCE_SECONDS = 300
 
 class WebhookVerificationError(ErghiError):
     """The delivery cannot be trusted. ``reason`` is one of ``missing_headers``, ``bad_timestamp``,
-    ``timestamp_too_old``, ``timestamp_in_future``, ``no_matching_signature``."""
+    ``timestamp_too_old``, ``timestamp_in_future``, ``invalid_body`` (not UTF-8),
+    ``no_matching_signature``."""
 
     def __init__(self, reason: str) -> None:
         super().__init__(f"Webhook verification failed: {reason}", "WEBHOOK_VERIFICATION_FAILED")
@@ -92,7 +93,11 @@ def verify_webhook(
     if -age > tolerance_seconds:
         raise WebhookVerificationError("timestamp_in_future")
 
-    signed = f"{webhook_id}.{int(timestamp)}.{_body_text(body)}".encode()
+    try:
+        body_text = _body_text(body)
+    except UnicodeDecodeError:
+        raise WebhookVerificationError("invalid_body") from None
+    signed = f"{webhook_id}.{int(timestamp)}.{body_text}".encode()
     expected = hmac.new(key, signed, hashlib.sha256).digest()
     matched = False
     for part in signature.split():

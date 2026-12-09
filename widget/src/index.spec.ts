@@ -887,7 +887,7 @@ describe('ErghiWidget', () => {
   });
 
   describe('Links in messages', () => {
-    it('makes the survey link in a system message clickable, but never a link in an agent reply', () => {
+    it('makes the survey link in a system message clickable, and links only http(s) in an agent reply', () => {
       widget.open();
       (widget as any).handleInboundMessage({
         id: 'csat-1', content: 'Rate your conversation here: https://app.erghi.ai/csat/q-1-abc', sender: 'system',
@@ -896,7 +896,11 @@ describe('ErghiWidget', () => {
 
       const root = getShadowRoot();
       expect(root?.querySelector('.msg.system .msg-text a')?.getAttribute('href')).toBe('https://app.erghi.ai/csat/q-1-abc');
-      expect(root?.querySelector('[data-id="agent-1"] a')).toBeNull();
+      const agentLink = root?.querySelector('[data-id="agent-1"] a');
+      expect(agentLink?.getAttribute('href')).toBe('https://evil.test/login');
+      expect(agentLink?.getAttribute('rel')).toBe('noopener noreferrer nofollow');
+      (widget as any).handleInboundMessage({ id: 'agent-2', content: 'javascript:alert(1)', sender: 'agent' });
+      expect(root?.querySelector('[data-id="agent-2"] a')).toBeNull();
     });
   });
 

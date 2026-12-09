@@ -234,7 +234,9 @@ export function buildStyles(look: WidgetLook): string {
       max-width: 100%;
       text-align: center;
     }
-    .msg.system a {
+    .msg.system a,
+    .msg.bot a,
+    .msg.agent a {
       color: inherit;
       text-decoration: underline;
       overflow-wrap: anywhere;
@@ -727,7 +729,28 @@ export function buildStyles(look: WidgetLook): string {
     @media (prefers-reduced-motion: reduce) {
       .panel, .bubble, .bubble.has-unread, .typing span, .msg.draft .msg-text::after { animation: none; transition: none; }
     }
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: -1px;
+      padding: 0;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
+      border: 0;
+    }
     @media (max-width: 480px) {
+      /* 16px stops iOS Safari zooming the page when the input is focused; 44px is the minimum
+         comfortable touch target. */
+      .composer input[type="text"] { font-size: 16px; min-height: 44px; }
+      .icon-btn, .attach-btn, .mic-btn, .voice-cancel-btn, .send-btn, .file-chip-remove,
+      .teaser-close, .msg-action-btn {
+        min-width: 44px;
+        min-height: 44px;
+      }
+      .teaser-text { min-height: 44px; }
+      .prechat input { font-size: 16px; min-height: 44px; }
       /* Only the launcher's corner: a full-width root would block taps across the page's bottom
          edge while the chat is closed. The open panel covers the screen on its own (fixed). */
       .root {

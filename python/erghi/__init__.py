@@ -12,7 +12,7 @@ from .errors import (
     RateLimitError,
     ValidationError,
 )
-from .hmac import generate_identity_hash, verify_webhook_signature
+from .hmac import create_identity_token, generate_identity_hash, verify_webhook_signature
 from .types import (
     AgentProfile,
     AgentStatus,
@@ -32,6 +32,7 @@ from .types import (
     ConversationLabel,
     ConversationLabelList,
     ConversationNote,
+    ConversationPage,
     InsightConversation,
     InsightCount,
     InsightPage,
@@ -40,6 +41,7 @@ from .types import (
     MentionableMember,
     MergeContact,
     Message,
+    MessagePage,
     RegisterRequest,
     RoutingDecision,
     RoutingSkill,
@@ -62,7 +64,7 @@ from .types import (
     Workspace,
 )
 
-__version__ = "2.4.0"
+__version__ = "3.0.0"
 from .errors import ApiError
 from .reply_types import (
     AgentHandoff,
@@ -118,6 +120,7 @@ __all__ = [
     "ConversationLabel",
     "ConversationLabelList",
     "ConversationNote",
+    "ConversationPage",
     "ErghiClient",
     "ErghiError",
     "HubException",
@@ -129,6 +132,7 @@ __all__ = [
     "MentionableMember",
     "MergeContact",
     "Message",
+    "MessagePage",
     "NetworkError",
     "NotFoundError",
     "RateLimitError",
@@ -163,6 +167,7 @@ __all__ = [
     "WidgetReplyEngine",
     "WorkforceSettings",
     "Workspace",
+    "create_identity_token",
     "generate_identity_hash",
     "is_valid_webhook",
     "parse_turn_webhook",

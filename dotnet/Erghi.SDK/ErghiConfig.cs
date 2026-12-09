@@ -6,9 +6,9 @@ namespace Erghi.SDK;
 public sealed class ErghiConfig
 {
     /// <summary>
-    /// Base URL of the Erghi API gateway. Defaults to http://localhost:5000.
+    /// Base URL of the Erghi API gateway. Defaults to https://api.erghi.ai; set it to target a local stack.
     /// </summary>
-    public string ApiUrl { get; set; } = "http://localhost:5000";
+    public string ApiUrl { get; set; } = "https://api.erghi.ai";
 
     /// <summary>
     /// Optional SignalR hub URL. Derived from ApiUrl when not set.

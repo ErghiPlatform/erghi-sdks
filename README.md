@@ -112,13 +112,12 @@ npm install @erghi-ai/widget
 ```
 
 ```html
-<script src="https://chat.erghi.ai/widget.js"></script>
-<script>
-  ErghiWidget.init({
-    widgetId: 'your-widget-id',
-    apiUrl: 'https://api.erghi.ai',
-  });
-</script>
+<script
+  src="https://chat.erghi.ai/widget.js"
+  data-widget-id="your-widget-id"
+  data-api-url="https://api.erghi.ai"
+  async
+></script>
 ```
 
 → [Full Widget docs](./widget/README.md)
@@ -262,7 +261,7 @@ Client → WS   /hubs/chat      → ?access_token=<accessToken>
 | Environment | Gateway URL |
 |-------------|-------------|
 | Production  | `https://api.erghi.ai` |
-| Local dev   | `http://localhost:5000` |
+| Local dev   | `http://localhost:5080` |
 
 ## Running Locally
 
@@ -276,10 +275,10 @@ cd Erghi
 # Start all services
 docker compose up
 
-# Gateway will be available at http://localhost:5000
+# Gateway will be available at http://localhost:5080
 ```
 
-Then point any SDK at `http://localhost:5000`.
+Then point any SDK at `http://localhost:5080`.
 
 ## Contributing
 

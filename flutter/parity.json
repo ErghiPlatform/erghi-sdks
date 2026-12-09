@@ -5,7 +5,7 @@
   "display_name": "Flutter / Dart",
   "tier": "active",
   "tier_reason": "Real independent client for a platform with no wrapper alternative (no vanilla-widget equivalent exists for native mobile) -- unlike react/angular this SDK is not redundant with anything, so it stays actively invested even though it currently has the widest gaps of the 5 'core' SDKs.",
-  "last_verified_against_api": "2026-10-12",
+  "last_verified_against_api": "2026-12-08",
   "last_verified_by": "contract audit: every SDK path diffed against server routes + gateway map, plus per-SDK wire tests",
   "verification_method": "Read flutter/lib/src/resources/*.dart directly.",
   "capabilities": {

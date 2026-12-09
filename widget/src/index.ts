@@ -1,6 +1,6 @@
 import { buildStyles, ICON_CHAT, ICON_MIC, ICON_SEND, ICON_SPEAKER, WidgetPosition, WidgetTheme } from './styles';
 import { DARK_SURFACE, LIGHT_SURFACE, normalizeHex, readableAccent } from './color';
-import { ConversationRealtimeClient } from './realtime';
+import { agentDisplayName, ConversationRealtimeClient } from './realtime';
 import { renderLinkedText, renderMarkdown } from './markdown';
 import { ChatAction, isOpenableUrl, normalizeActions } from './actions';
 import { buildProductRow, normalizeProducts, ProductCard } from './products';
@@ -24,6 +24,11 @@ export interface ErghiConfig {
   widgetId: string;
   /** @deprecated use widgetId */
   workspace?: string;
+  /**
+   * Base URL of the Erghi API. Left out, it is `https://api.erghi.ai`, except when the page itself
+   * is served from localhost (127.0.0.1, [::1] or *.localhost), where it is `http://localhost:5080`
+   * so a local stack works without configuration. Set it for a self-hosted or staging API.
+   */
   apiUrl?: string;
   // position, primaryColor, greeting, title and theme override the workspace settings when set;
   // left out, the widget uses what the workspace configured, then the built-in default.
@@ -108,6 +113,8 @@ interface Message {
   actions?: ChatAction[];
   /** Shopify product cards under an AI reply, already re-checked by normalizeProducts. */
   products?: ProductCard[];
+  /** Display name of the teammate who wrote it (agent messages), when the server sends it. */
+  senderName?: string;
 }
 
 export default class ErghiWidget {
@@ -248,7 +255,7 @@ export default class ErghiWidget {
     this.config = {
       widgetId,
       workspace: config.workspace,
-      apiUrl: config.apiUrl || 'http://localhost:5080',
+      apiUrl: config.apiUrl || defaultApiUrl(),
       position: position ?? 'bottom-right',
       primaryColor: primaryColor ?? '#3b82f6',
       greeting: config.greeting,
@@ -770,8 +777,9 @@ export default class ErghiWidget {
           <button type="button" class="icon-btn" id="cf-close" aria-label="${escapeHtml(this.tr('widget.aria.close', 'Close chat'))}">&times;</button>
         </div>
         <p class="away-notice" id="cf-away" role="status" hidden></p>
-        <div class="messages" id="cf-messages"></div>
-        <div class="typing" id="cf-typing"><span></span><span></span><span></span></div>
+        <div class="messages" id="cf-messages" role="log" aria-live="polite" aria-relevant="additions" aria-label="${escapeHtml(this.tr('widget.aria.messages', 'Messages'))}"></div>
+        <div class="typing" id="cf-typing" aria-hidden="true"><span></span><span></span><span></span></div>
+        <p class="sr-only" id="cf-live" role="status" aria-live="polite"></p>
         ${this.buildPreChatHtml()}
         <div class="file-chip-row" id="cf-chip-row" hidden>
           <span class="file-chip">
@@ -781,9 +789,9 @@ export default class ErghiWidget {
           </span>
         </div>
         <div class="composer">
-          <input type="file" id="cf-file" accept="image/*,.pdf,.txt" hidden />
+          <input type="file" id="cf-file" accept="image/jpeg,image/png,image/gif,image/webp,.jpg,.jpeg,.png,.gif,.webp,.pdf,.txt" hidden />
           <button type="button" class="attach-btn" id="cf-attach" title="${escapeHtml(this.tr('widget.attach.hint', 'One file per message'))}" aria-label="${escapeHtml(this.tr('widget.aria.attach', 'Attach file'))}">📎</button>
-          <input type="text" id="cf-input" placeholder="${escapeHtml(this.tr('widget.input.placeholder', 'Type a message…'))}" autocomplete="off" maxlength="4000" />
+          <input type="text" id="cf-input" aria-label="${escapeHtml(this.tr('widget.aria.input', 'Type a message'))}" placeholder="${escapeHtml(this.tr('widget.input.placeholder', 'Type a message…'))}" autocomplete="off" maxlength="4000" />
           <button type="button" class="voice-cancel-btn" id="cf-mic-cancel" hidden aria-label="${escapeHtml(this.tr('widget.aria.micCancel', 'Cancel recording'))}">&times;</button>
           <button type="button" class="mic-btn" id="cf-mic" hidden aria-label="${escapeHtml(this.tr('widget.aria.mic', 'Record a voice message'))}">${ICON_MIC}</button>
           <button type="button" class="send-btn" id="cf-send" aria-label="${escapeHtml(this.tr('widget.aria.send', 'Send'))}">${ICON_SEND}</button>
@@ -794,7 +802,7 @@ export default class ErghiWidget {
         <button type="button" class="teaser-text" id="cf-teaser-open" dir="auto"></button>
         <button type="button" class="teaser-close" id="cf-teaser-close" aria-label="${escapeHtml(this.tr('widget.aria.dismiss', 'Dismiss'))}">&times;</button>
       </div>
-      <button type="button" class="bubble" id="cf-bubble" aria-label="${escapeHtml(this.tr('widget.aria.open', 'Open chat'))}">${ICON_CHAT}</button>
+      <button type="button" class="bubble" id="cf-bubble" aria-expanded="false" aria-controls="cf-panel" aria-haspopup="dialog" aria-label="${escapeHtml(this.tr('widget.aria.open', 'Open chat'))}">${ICON_CHAT}</button>
     `;
     this.shadow.appendChild(root);
     this.attachLogo();
@@ -853,12 +861,48 @@ export default class ErghiWidget {
     s.getElementById('cf-prechat-skip')?.addEventListener('click', () => this.answerPreChat(null));
     s.getElementById('cf-mic')?.addEventListener('click', () => void this.onMicClick());
     s.getElementById('cf-mic-cancel')?.addEventListener('click', () => this.cancelRecording());
+    s.getElementById('cf-panel')?.addEventListener('keydown', (e) => this.onPanelKeydown(e as KeyboardEvent));
     s.getElementById('cf-input')?.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' && !e.shiftKey) {
         e.preventDefault();
         void this.sendMessage();
       }
     });
+  }
+
+  /** Escape closes the panel and hands focus back to the launcher. On a phone the panel fills the
+   * screen, so Tab is kept inside it while it is open. */
+  private onPanelKeydown(e: KeyboardEvent): void {
+    if (!this.isOpen) return;
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      e.stopPropagation();
+      this.close();
+      (this.$('cf-bubble') as HTMLElement | null)?.focus();
+      return;
+    }
+    if (e.key !== 'Tab' || !this.isMobileLayout()) return;
+    const panel = this.$('cf-panel');
+    if (!panel) return;
+    const focusable = Array.from(panel.querySelectorAll<HTMLElement>(
+      'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+    )).filter(el => !el.hasAttribute('disabled') && !el.hidden && !el.closest('[hidden]')
+      && (el as HTMLInputElement).type !== 'hidden' && el.getClientRects().length > 0);
+    if (focusable.length === 0) return;
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    const active = this.shadow?.activeElement ?? null;
+    if (e.shiftKey && (active === first || !active)) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && (active === last || !active)) {
+      e.preventDefault();
+      first.focus();
+    }
+  }
+
+  private isMobileLayout(): boolean {
+    return typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 480px)').matches;
   }
 
   /** Holds the one file that goes with the next message and shows it as a removable chip. */
@@ -880,6 +924,8 @@ export default class ErghiWidget {
     if (this.unavailable) return;
     this.isOpen = true;
     this.$('cf-panel')?.classList.add('open');
+    this.$('cf-panel')?.setAttribute('aria-modal', this.isMobileLayout() ? 'true' : 'false');
+    this.$('cf-bubble')?.setAttribute('aria-expanded', 'true');
     this.$('cf-bubble')?.classList.add('hidden');
     this.$('cf-bubble')?.classList.remove('has-unread');
     this.hideTeaser();
@@ -952,6 +998,7 @@ export default class ErghiWidget {
   public close(): void {
     this.isOpen = false;
     this.$('cf-panel')?.classList.remove('open');
+    this.$('cf-bubble')?.setAttribute('aria-expanded', 'false');
     this.$('cf-bubble')?.classList.remove('hidden');
     this.stopHeartbeat();
     this.stopFallbackPoll();
@@ -1655,7 +1702,7 @@ export default class ErghiWidget {
     try {
       await this.realtime.connect(this.config.apiUrl, this.conversationId, this.visitorToken, {
         onMessage: (msg) => this.handleInboundMessage(msg),
-        onClosed: () => this.handleSessionEnded(),
+        onClosed: ({ surveyUrl }) => this.handleSessionEnded(surveyUrl),
         onContextRequired: () => this.handleContextRequired(),
         onAssistantTyping: (isTyping) => this.handleAssistantTyping(isTyping),
         onDraft: ({ draftId, delta }) => this.handleDraft(draftId, delta),
@@ -1696,7 +1743,7 @@ export default class ErghiWidget {
 
   private handleInboundMessage(msg: {
     id: string; content: string; sender: string; sources?: MessageSource[]; actions?: ChatAction[];
-    products?: ProductCard[]; source?: string | null;
+    products?: ProductCard[]; source?: string | null; senderName?: string;
   }): void {
     const sender = msg.sender.toLowerCase();
     // The server's copy of the campaign message already on screen: adopt its id, don't repeat it.
@@ -1731,7 +1778,7 @@ export default class ErghiWidget {
     this.clearDrafts();
     this.appendMessageEl({
       id: msg.id, content: msg.content, sender: msg.sender, sources: msg.sources, actions: msg.actions,
-      products: msg.products,
+      products: msg.products, senderName: msg.senderName,
     });
     this.awaitingReply = false;
     this.clearReplyTimeout();
@@ -1760,7 +1807,10 @@ export default class ErghiWidget {
           const actions = normalizeActions(m.actions ?? (m as Message & { Actions?: unknown }).Actions);
           const products = normalizeProducts(m.products ?? (m as Message & { Products?: unknown }).Products);
           const source = m.source ?? (m as Message & { Source?: string | null }).Source ?? null;
-          this.handleInboundMessage({ id, content, sender, actions, products, source });
+          this.handleInboundMessage({
+            id, content, sender, actions, products, source,
+            senderName: agentDisplayName(m as unknown as Record<string, unknown>),
+          });
         }
       });
     } catch {
@@ -1903,6 +1953,8 @@ export default class ErghiWidget {
   private setTyping(on: boolean): void {
     this.isTyping = on;
     this.$('cf-typing')?.classList.toggle('visible', on);
+    const live = this.$('cf-live');
+    if (live) live.textContent = on ? this.tr('widget.aria.typing', 'Support is typing') : '';
     this.scrollMessages(true);
   }
 
@@ -1982,7 +2034,7 @@ export default class ErghiWidget {
     // A campaign is the business's own words, not an AI reply: no AI label, no rating.
     const isCampaign = msg.source === 'campaign';
     if (msg.sender !== 'system' && msg.sender !== 'visitor' && msg.sender !== 'user' && !isCampaign) {
-      const label = this.senderLabel(msg.sender);
+      const label = this.senderLabel(msg.sender, msg.senderName);
       if (label) {
         const labelEl = document.createElement('div');
         labelEl.className = 'msg-label';
@@ -2237,8 +2289,14 @@ export default class ErghiWidget {
     }
   }
 
-  private handleSessionEnded(): void {
+  private handleSessionEnded(surveyUrl?: string): void {
     this.clearDrafts();
+    // The server also stores the survey link as a system message, normally delivered just before the
+    // close. When it came only in the event, or the message did not arrive, show it here.
+    const thread = this.$('cf-messages')?.textContent ?? '';
+    if (surveyUrl && !thread.includes(surveyUrl)) {
+      this.addSystemMessage(this.trf('widget.csat.invite', 'How did we do? Rate this conversation: {url}', { url: surveyUrl }));
+    }
     this.addSystemMessage(this.tr('widget.session.endedNewChat', 'This conversation has ended. Send a message to start a new chat.'));
     this.saveEndedSession();
     this.conversationId = null;
@@ -2339,7 +2397,8 @@ export default class ErghiWidget {
         const actions = normalizeActions(m.actions ?? (m as Message & { Actions?: unknown }).Actions);
         const products = normalizeProducts(m.products ?? (m as Message & { Products?: unknown }).Products);
         this.knownMessageIds.add(id);
-        this.appendMessageEl({ id, content, sender, source, actions, products });
+        const senderName = agentDisplayName(m as unknown as Record<string, unknown>);
+        this.appendMessageEl({ id, content, sender, source, actions, products, senderName });
       }
       if (sorted.length === 0) this.addSystemMessage(this.greetingText());
       this.scrollMessages(true);
@@ -2348,12 +2407,12 @@ export default class ErghiWidget {
     }
   }
 
-  private senderLabel(sender: string): string {
+  private senderLabel(sender: string, senderName?: string): string {
     const s = sender.toLowerCase();
     if (s === 'bot' && this.displayConfig.showAiLabel)
       return this.displayConfig.aiAssistantName || this.tr('widget.label.ai', 'AI Assistant');
     if (s === 'agent' && this.displayConfig.showAgentName)
-      return this.displayConfig.assignedAgentName || this.tr('widget.label.agent', 'Support Agent');
+      return senderName || this.displayConfig.assignedAgentName || this.tr('widget.label.agent', 'Support Agent');
     return '';
   }
 }
@@ -2483,6 +2542,19 @@ function nonBlank(value: unknown): value is string {
 export function clampCornerRadius(value: unknown): number {
   if (typeof value !== 'number' || !Number.isFinite(value)) return DEFAULT_CORNER_RADIUS;
   return Math.min(50, Math.max(0, Math.round(value)));
+}
+
+export const PRODUCTION_API_URL = 'https://api.erghi.ai';
+export const LOCAL_API_URL = 'http://localhost:5080';
+
+/**
+ * The API the widget talks to when no `apiUrl` is configured: production, unless the page itself
+ * is on localhost, where it is the local dev stack. A customer's site never hits localhost.
+ */
+export function defaultApiUrl(hostname: string | undefined = typeof location !== 'undefined' ? location.hostname : undefined): string {
+  const host = (hostname ?? '').toLowerCase();
+  const local = host === 'localhost' || host === '127.0.0.1' || host === '[::1]' || host === '::1' || host.endsWith('.localhost');
+  return local ? LOCAL_API_URL : PRODUCTION_API_URL;
 }
 
 /**

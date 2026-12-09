@@ -23,7 +23,7 @@ async def main() -> None:
 
     # ── 1. Initialise client ──────────────────────────────────────────────────
     async with ErghiClient(
-        api_url="http://localhost:5000",
+        api_url="http://localhost:5000",  # local stack; omit for https://api.erghi.ai
         debug=True,
     ) as client:
 

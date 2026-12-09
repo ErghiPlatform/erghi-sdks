@@ -3,10 +3,10 @@ import { InboxResource } from './inbox';
 import { ContactsResource } from './contacts';
 import type { ErghiClient } from '../client';
 
-function make(data: unknown = {}) {
+function make(data: unknown = {}, asKey = false) {
   const ok = vi.fn().mockResolvedValue({ data });
   const http = { get: ok, post: ok, put: ok, patch: ok, delete: ok };
-  const client = { getHttpClient: () => http } as unknown as ErghiClient;
+  const client = { getHttpClient: () => http, usesClientCredentials: () => asKey } as unknown as ErghiClient;
   return { http, inbox: new InboxResource(client), contacts: new ContactsResource(client) };
 }
 
@@ -133,5 +133,40 @@ describe('ContactsResource', () => {
     expect(http.post).toHaveBeenLastCalledWith('/api/v1/contacts/keep%2F1/merge', { sourceContactId: 'gone' });
     await contacts.dismissMergeSuggestion('a', 'b');
     expect(http.post).toHaveBeenLastCalledWith('/api/v1/contacts/merge-dismissals', { contactAId: 'a', contactBId: 'b' });
+  });
+});
+
+describe('API-key routing', () => {
+  it('sends conversation labels and notes to the key endpoints', async () => {
+    const { http, inbox } = make([], true);
+    await inbox.getConversationLabels('c1');
+    expect(http.get).toHaveBeenCalledWith('/api/v1/agent/conversations/c1/labels');
+    await inbox.addConversationLabel('c1', 'a');
+    expect(http.post).toHaveBeenCalledWith('/api/v1/agent/conversations/c1/labels/a');
+    await inbox.removeConversationLabel('c1', 'a');
+    expect(http.delete).toHaveBeenCalledWith('/api/v1/agent/conversations/c1/labels/a');
+    await inbox.listNotes('c1');
+    expect(http.get).toHaveBeenCalledWith('/api/v1/agent/conversations/c1/notes');
+    await inbox.createNote('c1', { content: 'x' });
+    expect(http.post).toHaveBeenCalledWith('/api/v1/agent/conversations/c1/notes', { content: 'x' });
+  });
+
+  it('sends contacts list/get/update to the key endpoints and refuses the blocked filter', async () => {
+    const { http, contacts } = make({}, true);
+    await contacts.list({ search: 'ann' });
+    expect(http.get).toHaveBeenCalledWith('/api/v1/agent/contacts', { params: { search: 'ann' } });
+    await contacts.get('k1');
+    expect(http.get).toHaveBeenCalledWith('/api/v1/agent/contacts/k1');
+    await contacts.update('k1', { name: 'Ann' });
+    expect(http.patch).toHaveBeenCalledWith('/api/v1/agent/contacts/k1', { name: 'Ann' });
+    await expect(contacts.list({ blocked: true })).rejects.toMatchObject({
+      code: 'BLOCKED_FILTER_NOT_SUPPORTED_FOR_API_KEYS',
+    });
+  });
+
+  it('keeps the member endpoints for a teammate token', async () => {
+    const { http, contacts } = make({}, false);
+    await contacts.list({ blocked: true });
+    expect(http.get).toHaveBeenCalledWith('/api/v1/contacts', { params: { blocked: true } });
   });
 });

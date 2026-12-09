@@ -217,3 +217,15 @@ describe('ErghiClient real-time transport', () => {
     });
   });
 });
+
+describe('default URLs (WDG-01 / ONB-C05)', () => {
+  it('defaults apiUrl to production and derives the hub URL from it', () => {
+    const c = new ErghiClient();
+    expect((c as any).config.apiUrl).toBe('https://api.erghi.ai');
+    expect((c as any).config.wsUrl).toBe('https://api.erghi.ai');
+  });
+  it('derives wsUrl from a custom apiUrl, and honours an explicit wsUrl', () => {
+    expect((new ErghiClient({ apiUrl: 'http://localhost:5080/' }) as any).config.wsUrl).toBe('http://localhost:5080');
+    expect((new ErghiClient({ apiUrl: 'http://a', wsUrl: 'http://b' }) as any).config.wsUrl).toBe('http://b');
+  });
+});

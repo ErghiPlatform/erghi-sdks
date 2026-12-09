@@ -7,7 +7,7 @@
  * `{id}.{timestamp}.{rawBody}` keyed with the base64 bytes after the `whsec_` prefix. During a
  * secret rotation both secrets sign, so any matching entry is enough. Verify the RAW body.
  *
- * Note: the older `verifyWebhookSignature` (X-Erghi-Signature, body-only HMAC) is not this scheme.
+ * `verifyWebhookSignature(rawBody, headers, secret)` is the boolean form of the same check.
  */
 import { createHmac, timingSafeEqual } from 'crypto';
 import { ErghiError } from './errors';

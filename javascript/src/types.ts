@@ -139,10 +139,48 @@ export interface Widget {
   updatedAt?: string;
 }
 
+/** Widget settings. Unknown keys are passed through to the server. */
+export interface WidgetConfiguration {
+  /** Origins allowed to embed the widget, e.g. `["https://shop.example.com"]`. Empty or omitted means any site. */
+  allowedDomains?: string[];
+  welcomeMessage?: string;
+  primaryColor?: string;
+  [key: string]: unknown;
+}
+
 export interface CreateWidgetRequest {
   name: string;
   slug: string;
-  configuration?: Record<string, any>;
+  configuration?: WidgetConfiguration;
+}
+
+export interface KnowledgeDocumentInput {
+  title: string;
+  content: string;
+  source?: string;
+  kind?: string;
+}
+
+export interface KnowledgeSearchResult {
+  [key: string]: unknown;
+}
+
+export interface CreateWebhookRequest {
+  url: string;
+  description?: string;
+  /** Event type names; list them with `webhooks.eventTypes()`. */
+  eventTypes: string[];
+}
+
+export interface WebhookEndpoint {
+  id: string;
+  url: string;
+  description?: string;
+  eventTypes: string[];
+  isActive?: boolean;
+  /** `whsec_...` signing secret. Returned once, on creation only; store it. */
+  secret?: string;
+  [key: string]: unknown;
 }
 
 export interface SendMessageRequest {

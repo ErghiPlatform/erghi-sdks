@@ -1,3 +1,7 @@
+# NOTE: despite the file name this is CI (build + test on push and pull request); it never
+# publishes. Publishing is release-*.yml (tag push or manual dispatch). The file keeps its name
+# because it lists itself in its own `paths:` filter and renaming it changes the workflow
+# identity that branch-protection status checks may rely on.
 name: CI .NET
 
 on:

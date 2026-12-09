@@ -1,5 +1,7 @@
 """Conversation calls with a workspace API key, and the API's PascalCase enum values."""
 
+from __future__ import annotations
+
 from typing import Any, Callable, List, Tuple
 
 import httpx
