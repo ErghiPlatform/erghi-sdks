@@ -159,20 +159,6 @@ window.addEventListener('erghi:action', (e) => {
 
 After a tap the row is disabled (links stay tappable), and a newer message disables older rows.
 
-### Product cards (Shopify)
-
-When the workspace has a connected Shopify store, AI replies can carry a horizontal row of product
-cards (image, title, price, struck-through compare-at price, an out-of-stock badge, View and Add to
-cart). Nothing to configure in the widget. The server re-reads every field from the store catalog;
-the widget re-checks it anyway: text is inserted as plain text, images load only from
-`cdn.shopify.com` or the store's own host, and links must be https. Malformed cards are dropped.
-
-Add to cart runs only when the widget is embedded on the store itself (`window.Shopify.shop` is set
-and the product link's host equals `location.host`). It posts to `/cart/add.js`, shows "Added" and
-dispatches `document.dispatchEvent(new CustomEvent('cart:refresh'))`, which themes can listen for to
-refresh the cart drawer. Anywhere else, on failure, or for a product with several variants ("Choose
-options"), the button opens the product page in a new tab.
-
 ### Proactive messages (campaigns)
 
 Campaigns are set up in the Erghi dashboard (Campaigns, Starter plan and up); the widget needs

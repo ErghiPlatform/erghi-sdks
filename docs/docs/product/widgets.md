@@ -43,8 +43,6 @@ sends its requests to the address in that attribute and, without it, falls back 
 Saved changes in the admin app reach your site within about a minute. You don't need to change the
 snippet.
 
-A Shopify app is [coming soon](./channels.md#shopify); until then, paste the snippet into your theme.
-
 ### Script tag options
 
 You normally only need `data-widget-id`. The others override your workspace settings on that page.
@@ -115,7 +113,7 @@ are the directives it needs, taken from the widget's source:
 | `script-src` | `https://chat.erghi.ai` | The `widget.js` script. |
 | `connect-src` | `https://api.erghi.ai wss://api.erghi.ai` | The widget's requests (widget settings, translations, messages, uploads, voice notes) and its live connection, a SignalR WebSocket to `/hubs/visitor`. If the WebSocket is blocked, SignalR's HTTPS fallbacks use the same origin. |
 | `style-src` | `'unsafe-inline'` | The widget adds its styles in a `<style>` element inside its own Shadow DOM. Without this the bubble appears unstyled. |
-| `img-src` | `https:` | Your logo (an `https` address, which can be the file you uploaded, served from `api.erghi.ai`) and, with product cards on, product images from `cdn.shopify.com` or your own store's host. |
+| `img-src` | `https:` | Your logo (an `https` address, which can be the file you uploaded, served from `api.erghi.ai`). |
 
 A policy that satisfies all of these, if you start from `default-src 'self'`:
 

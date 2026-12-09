@@ -90,8 +90,6 @@ HTML just before `</body>`:
 The chat bubble appears on your site. Send it a message: the conversation shows up in
 **Conversations**, and the checklist step turns green.
 
-Using Shopify? A Shopify app is coming soon; until then paste the snippet into your theme.
-
 ## 4. Connect your other channels (optional)
 
 Under **Deploy → Channels** you can bring WhatsApp, email, Telegram and Slack notifications into
