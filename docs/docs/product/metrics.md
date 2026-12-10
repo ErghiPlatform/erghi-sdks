@@ -6,14 +6,6 @@ description: Exactly what each number in Reports, the dashboard and Billing coun
 
 # Metric definitions
 
-:::note Updated with the next release
-This page describes how the numbers are defined once the next release is live. Two definitions
-change in that release: **resolved by AI** now requires the conversation to be Resolved or Closed,
-and the **dashboard uses the same definitions as Reports**. Until then the dashboard's
-first-reply average and AI-resolved count can differ from Reports. Everything else here matches
-Reports today.
-:::
-
 ## Dates and time zones
 
 - Report dates are read in **UTC**. A date-only `from` or `to` (such as `2026-12-01`) means that
@@ -28,9 +20,9 @@ Reports today.
 | Metric | Definition |
 |---|---|
 | **Conversations** | Conversations started in the range that have at least one message. A widget that was opened and closed with nothing sent is not counted. The responder filter does not change this count. |
-| **Resolved** | Distinct conversations resolved or closed in the range (in the next release). A conversation resolved more than once in the range counts once. |
+| **Resolved** | Distinct conversations resolved or closed in the range. A conversation resolved more than once in the range counts once. |
 | **Resolved without AI** | Resolved minus Resolved by AI, so the two add up to Resolved. It includes conversations the AI never replied to and ones handed off, not only ones a person resolved (API field `resolvedByHuman`). |
-| **Handoffs** | Conversations escalated or queued for a person in the range (next release). |
+| **Handoffs** | Conversations escalated or queued for a person in the range. |
 | **Agent and team filters** | Select conversations **currently owned by** (assigned to) that agent or team, not the person who handled them. Reassigning a conversation moves its history to the new owner. |
 | **Resolved by AI** | A conversation that is **Resolved or Closed**, has at least one AI reply, no message from a person and no handoff to a team. |
 | **First response time** | From the visitor's first message to the first reply. The AI and a person are measured separately. For a person, the clock starts when the conversation was queued for a human if the AI answered first, otherwise at the start. Automatic system messages, campaign messages and the satisfaction request are ignored. Shown as the median (the middle value) and the average. |
@@ -61,7 +53,7 @@ yet; the met and breached results are not aggregated anywhere in Reports.
 |---|---|
 | **Conversations used** | Conversations started in the current UTC calendar month with at least one message, summed across the workspaces you own. |
 | **AI replies used** | AI replies sent in the current UTC calendar month, summed across your workspaces, counted against your plan's allowance. Reply packs are used only after the allowance runs out and do not expire. During a pilot, Billing shows the pilot's cap. |
-| **AI cost** | The AI provider cost recorded for your workspace, in US dollars, over a window that defaults to the last 30 days: total cost, tokens, cache hit rates and what caching saved. `GET /api/v1/ai-settings/cost-usage?sinceDays=` (needs `configure_ai`) counts tracked AI replies, one per reply even if it made several model calls, in `replies`; `totalCalls` carries the same number and is kept for existing clients (next release). |
+| **AI cost** | The AI provider cost recorded for your workspace, in US dollars, over a window that defaults to the last 30 days: total cost, tokens, cache hit rates and what caching saved. `GET /api/v1/ai-settings/cost-usage?sinceDays=` (needs `configure_ai`) counts tracked AI replies, one per reply even if it made several model calls, in `replies`; `totalCalls` carries the same number and is kept for existing clients. |
 
 ## Dashboard
 

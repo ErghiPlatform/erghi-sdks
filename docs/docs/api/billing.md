@@ -35,16 +35,13 @@ using the admin portal. An API key can only call the anonymous routes.
 | `POST /portal` | Open the provider's customer portal (payment method, invoices). |
 | `POST /add-agent`, `DELETE /remove-agent` | Add or remove a paid seat. |
 
-Errors on these routes: `400 {"error": "..."}` for a refused action, `503` with
-`code: PROVIDER_NOT_CONFIGURED` when the payment provider is not set up, and
-`409 billing_managed_by_shopify` when the workspace is billed through Shopify (Paddle money
-actions are refused; the plan is managed in the Shopify admin).
+Errors on these routes: `400 {"error": "..."}` for a refused action and `503` with
+`code: PROVIDER_NOT_CONFIGURED` when the payment provider is not set up.
 
-:::note Next release: checkout refuses a second subscription, and billing 503s carry a code
-Everything in this note is in the next release. `main` does not return these codes on 2026-12-09.
-Source: branch `fix/billing-sweep-2026-12-08` (not merged when this was written); the codes are
-defined in `Erghi.Billing/Domain/Exceptions/BillingExceptions.cs` and mapped to responses in
-`BillingController` (`POST /checkout` and `POST /change-plan`).
+### Checkout refusals and billing 503 codes
+
+`POST /checkout` and `POST /change-plan` return these codes. They are defined in `Erghi.Billing/Domain/Exceptions/BillingExceptions.cs` and mapped to responses in
+`BillingController`.
 
 Every body has `error` (a sentence a person can read; show it) and `code` (stable, for clients).
 
@@ -62,8 +59,7 @@ Use **change plan** to switch plans, or **Manage subscription** to fix a failed 
 `503`s are separate from the `503 PROVIDER_NOT_CONFIGURED` above.
 
 Not verified: whether `POST /ai-reply-packs/checkout` returns these codes. In the code read for
-this note it does not catch them separately, so do not rely on them there.
-:::
+this page it does not catch them separately, so do not rely on them there.
 
 ## Internal and provider routes
 

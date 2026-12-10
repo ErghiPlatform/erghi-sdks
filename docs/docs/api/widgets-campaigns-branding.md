@@ -35,7 +35,7 @@ A widget is `{ id, workspaceId, name, slug, isActive, configuration, createdAt, 
 | `translations` | Text overrides by key |
 
 On `PUT`, `configuration` is a patch: fields you leave out keep their current value, so sending only
-`allowedDomains` does not reset the colours. Slugs beginning with `shopify-` are reserved.
+`allowedDomains` does not reset the colours.
 
 ## Campaigns
 

@@ -33,8 +33,6 @@ keep replying. See [When you reach a limit](./product/billing.md#when-you-reach-
 
 **When does my usage reset?** At the start of each calendar month in UTC, not on your billing date.
 
-**Can I use Erghi with Shopify?** A Shopify app is coming soon. Until then paste the widget snippet into your theme.
-
 ## Channels
 
 **WhatsApp:** see [WhatsApp for beginners](./product/whatsapp-beginner.md) and

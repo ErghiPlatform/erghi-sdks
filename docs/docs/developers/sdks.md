@@ -21,10 +21,10 @@ your website you don't need an SDK; use the [chat widget](../product/widgets.md)
 | Swift (iOS, macOS) | [`erghi-sdk-swift`](https://github.com/ErghiPlatform/erghi-sdk-swift) | Swift Package Manager |
 | Chat widget | [`@erghi-ai/widget`](https://www.npmjs.com/package/@erghi-ai/widget) | `npm install @erghi-ai/widget`, or the [script tag](../product/widgets.md#put-it-on-your-site) |
 
-Always set the API address to `https://api.erghi.ai` in your own code. Before the releases listed
-under [Upcoming SDK releases](#upcoming-sdk-releases) the JavaScript, Python and .NET SDKs default
-to a local development server; from those releases on they default to `https://api.erghi.ai` and
-derive the real-time hub address from it. Setting it explicitly is correct in both cases.
+Always set the API address to `https://api.erghi.ai` in your own code. From JavaScript and Python
+`3.0.0` and .NET `4.0.0` the SDKs default to `https://api.erghi.ai` and derive the real-time hub
+address from it; older versions default to a local development server. Setting it explicitly is
+correct in both cases.
 
 ## Signing in
 
@@ -172,14 +172,13 @@ let summary = try await client.insights.summary()
 
 To act as a teammate, sign in with `client.auth.login(LoginRequest(email: ..., password: ...))`.
 
-## Upcoming SDK releases
+## Changes in JavaScript 3.0.0, Python 3.0.0, .NET 4.0.0 and widget 1.8.0
 
-Prepared on the SDK repository's `fix/sdk-sweep-2026-12-08` branch (2026-12-08), **not merged or
-published yet** when this was written. Check the package registry for the version you are installing. Major
-version bumps: JavaScript `3.0.0`, Python `3.0.0`, .NET `4.0.0`; the chat widget moves to `1.8.0`.
+These versions were on the package registries on 2026-12-10 (npm `@erghi-ai/sdk` 3.0.0 and
+`@erghi-ai/widget` 1.8.0, PyPI `erghi-sdk` 3.0.0, NuGet `Erghi.Sdk` 4.0.0).
 
 - **Default address.** `apiUrl` / `api_url` / `ApiUrl` defaults to `https://api.erghi.ai`, and the hub (WebSocket) address is derived from it.
-- **Identity tokens.** New `createIdentityToken` (JavaScript), `create_identity_token` (Python) and `ErghiHmac.CreateIdentityToken` (.NET) sign the JWT that the widget and `POST /api/conversations` accept (see [Visitor identity](../API_REFERENCE.md)). `generateIdentityHash` and its equivalents are deprecated: the server verifies the JWT, not an HMAC hash. The identity secret is the whole `whsec_...` string.
+- **Identity tokens.** New `createIdentityToken` (JavaScript), `create_identity_token` (Python) and `ErghiHmac.CreateIdentityToken` (.NET) sign the JWT that the widget and `POST /api/conversations` accept (see [Visitor identity](../API_REFERENCE.md)). The identity secret is the whole `whsec_...` string, prefix included.
 - **Webhook verification.** `verifyWebhookSignature(rawBody, headers, secret)`, `verify_webhook_signature` and `ErghiHmac.VerifyWebhookSignature` check the Standard Webhooks headers `webhook-id`, `webhook-timestamp` and `webhook-signature` (see [Webhooks](../api/webhooks.md)).
 - **JavaScript and Python** also gain `client.knowledge`, `client.webhooks` and `client.chat.createWidget` / `create_widget`.
 - **Widget 1.8.0.** Shows the satisfaction-survey link when a conversation is closed, and turns links in bot and agent replies into clickable links.

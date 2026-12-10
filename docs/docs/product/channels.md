@@ -79,9 +79,3 @@ Connecting Facebook and Instagram opens to all businesses once Meta finishes rev
 Connect Slack to get a team-wide alert in a channel when a new conversation starts or is escalated.
 Each teammate can also turn on a personal Slack ping for conversations assigned to them, on their
 **Account** page. Slack is for alerts; you reply in Erghi.
-
-## Shopify
-
-An Erghi app for Shopify is **coming soon**. It is not available to install yet, and nothing in your
-account depends on it. Until then, add the chat to a Shopify store by pasting the
-[widget snippet](./widgets.md) into your theme.

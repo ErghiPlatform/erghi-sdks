@@ -78,8 +78,7 @@ widget = requests.post(f"{BASE}/api/widgets", headers=auth, json={
 print(widget["id"])
 ```
 
-The answer is `201` with the widget (`id`, `slug`, `isActive`, `configuration`, ...). A slug that starts with
-`shopify-` is reserved. Embed it with the script tag from [Widgets](../product/widgets.md); keep its `data-api-url`
+The answer is `201` with the widget (`id`, `slug`, `isActive`, `configuration`, ...). Embed it with the script tag from [Widgets](../product/widgets.md); keep its `data-api-url`
 attribute.
 
 ## 3. Add a knowledge document and search it
