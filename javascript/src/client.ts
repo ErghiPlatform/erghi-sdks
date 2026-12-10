@@ -13,7 +13,10 @@ import {
   NetworkError,
   NotFoundError,
   ErghiApiError,
+  applyEnvelope,
+  authenticationErrorFrom,
 } from './errors';
+import { parseErrorEnvelope } from './envelope';
 import { AuthResource } from './resources/auth';
 import { ChatResource } from './resources/chat';
 import { WorkspaceResource } from './resources/workspace';
@@ -206,7 +209,7 @@ export class ErghiClient extends EventEmitter<WebSocketEvents> {
       this.setAccessToken(token);
       return token;
     } catch (error: any) {
-      throw new AuthenticationError(error.response?.data?.message || 'Failed to authenticate');
+      throw authenticationErrorFrom(error, 'Failed to authenticate');
     }
   }
 
@@ -228,7 +231,7 @@ export class ErghiClient extends EventEmitter<WebSocketEvents> {
       this.visitorId = response.data.visitorId || response.data.VisitorId;
       return this.visitorId;
     } catch (error: any) {
-      throw new AuthenticationError(error.response?.data?.error || 'Failed to authenticate visitor');
+      throw authenticationErrorFrom(error, 'Failed to authenticate visitor');
     }
   }
 
@@ -502,31 +505,30 @@ export class ErghiClient extends EventEmitter<WebSocketEvents> {
     }
 
     const data = response.data as any;
-    // Platform errors are `{ error, code }`; validation errors also carry `message` and `errors`.
-    // The auth server (GoTrue, behind /api/auth/*) uses `msg` or `error_description`.
-    const message =
-      data?.message ||
-      (typeof data?.error === 'string' ? data.error : undefined) ||
-      data?.msg ||
-      data?.error_description ||
-      error.message;
+    // The platform's envelope is { error, message, code, errors?, ...extras }; older servers send { error: '<code>',
+    // message } or an empty body, and the auth server (GoTrue, behind /api/auth/*) sends msg / error_description.
+    const envelope = parseErrorEnvelope(response.status, data, response.headers);
+    const message = envelope.message === `HTTP ${response.status}` && error.message ? error.message : envelope.message;
 
     switch (response.status) {
       case 400:
-        return new ValidationError(message, data?.errors ?? data);
+        return applyEnvelope(new ValidationError(message, envelope.errors ?? data), envelope);
       case 401:
-        return new AuthenticationError(message);
+        return applyEnvelope(new AuthenticationError(message), envelope);
       case 404:
-        return new NotFoundError(message);
+        return applyEnvelope(new NotFoundError(message), envelope);
       case 429:
-        return new RateLimitError(message, parseInt(response.headers['retry-after'] || '60'));
+        return applyEnvelope(new RateLimitError(message, envelope.retryAfter ?? 60), envelope);
       default:
-        return new ErghiApiError(
-          message,
-          response.status,
-          data,
-          typeof data?.code === 'string' ? data.code : undefined,
-          typeof data?.reason === 'string' ? data.reason : undefined
+        return applyEnvelope(
+          new ErghiApiError(
+            message,
+            response.status,
+            data,
+            envelope.code,
+            typeof data?.reason === 'string' ? data.reason : undefined
+          ),
+          envelope
         );
     }
   }

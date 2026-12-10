@@ -1,3 +1,9 @@
+## Unreleased
+
+No version bump here; the maintainer picks the number.
+
+- New: errors carry the platform's error envelope. `ErghiError` gains `error_code` (the server's snake_case code, constants in `erghi.error_codes`), `errors`, `extras` and a `status` property; `parse_error_envelope` is exported. Reads the new envelope, the older shapes (code in `error`, ProblemDetails, GoTrue, upper-case billing codes), an empty or non-JSON body (status default code) and the OAuth token shape. `RateLimitError.retry_after` reads the body's `retryAfter` before the header. `ValidationError.details` is the envelope's field errors. Existing `code` values are unchanged.
+
 ## 3.0.0 (2026-12-08)
 
 BREAKING: the default `api_url` is now `https://api.erghi.ai` (it was `http://localhost:5000`), and `ws_url` defaults to `None`, meaning derived from `api_url` (it was `ws://localhost:5002`). `http(s)` hub URLs are accepted and connected as `ws(s)`. Code that relied on the implicit localhost default must pass `api_url="http://localhost:5000"` explicitly.

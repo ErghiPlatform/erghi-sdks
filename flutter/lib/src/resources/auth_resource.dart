@@ -154,21 +154,34 @@ class AuthResource {
       throw NetworkException('Network error: $e');
     }
 
-    final decoded = response.body.isEmpty ? null : jsonDecode(response.body);
-    final json = decoded is Map<String, dynamic> ? decoded : <String, dynamic>{};
-    if (response.statusCode >= 200 && response.statusCode < 300) return json;
+    if (response.statusCode >= 200 && response.statusCode < 300) {
+      if (response.body.isEmpty) return <String, dynamic>{};
+      final decoded = jsonDecode(response.body);
+      return decoded is Map<String, dynamic> ? decoded : <String, dynamic>{};
+    }
 
-    // GoTrue reports errors as `msg` / `error_description`.
-    final message = (json['msg'] ?? json['error_description'] ?? json['message'] ?? json['error'])
-            ?.toString() ??
-        'Request failed';
+    // The envelope, GoTrue's `msg` / `error_description`, and an empty body are all read here.
+    final env = ErghiErrorEnvelope.parse(response.statusCode, response.body,
+        headers: response.headers, fallbackMessage: 'Request failed');
     if (response.statusCode == 400 || response.statusCode == 422) {
-      throw ValidationException(message, statusCode: response.statusCode, details: json);
+      throw ValidationException(env.message,
+          statusCode: response.statusCode,
+          details: env.body,
+          code: env.code,
+          errors: env.errors,
+          extras: env.extras);
     }
     if (response.statusCode == 404) {
-      throw NotFoundException(message, details: json);
+      throw NotFoundException(env.message,
+          details: env.body, code: env.code, errors: env.errors, extras: env.extras);
     }
-    throw AuthenticationException(message, statusCode: response.statusCode, details: json);
+    throw AuthenticationException(env.message,
+        statusCode: response.statusCode,
+        details: env.body,
+        code: env.code,
+        errors: env.errors,
+        extras: env.extras,
+        retryAfter: env.retryAfter);
   }
 
   /// Authenticate using Client Credentials to obtain a JWT token
@@ -193,12 +206,16 @@ class AuthResource {
         _accessToken = data['access_token'];
         return _accessToken!;
       } else {
-        final error = jsonDecode(response.body);
-        throw AuthenticationException(
-          error['message'] ?? 'Client authentication failed',
-          statusCode: response.statusCode,
-          details: error,
-        );
+        // RFC 6749: `error` is the OAuth code (invalid_client, ...), `error_description` the message.
+        final env = ErghiErrorEnvelope.parse(response.statusCode, response.body,
+            headers: response.headers, fallbackMessage: 'Client authentication failed');
+        throw AuthenticationException(env.message,
+            statusCode: response.statusCode,
+            details: env.body,
+            code: env.code,
+            errors: env.errors,
+            extras: env.extras,
+            retryAfter: env.retryAfter);
       }
     } catch (e) {
       if (e is ErghiException) rethrow;

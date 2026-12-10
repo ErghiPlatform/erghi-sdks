@@ -63,24 +63,9 @@ class InsightsResource {
       final response = await client.get(uri, headers: _headers).timeout(config.timeout);
       if (response.statusCode == 200) return utf8.decode(response.bodyBytes);
 
-      dynamic error;
-      try {
-        error = jsonDecode(utf8.decode(response.bodyBytes));
-      } catch (_) {
-        error = null;
-      }
-      final message = (error is Map ? (error['message'] ?? error['error']) : null) as String? ??
-          'Insights request failed';
-      switch (response.statusCode) {
-        case 400:
-          throw ValidationException(message, statusCode: 400, details: error);
-        case 401:
-          throw AuthenticationException(message, statusCode: 401, details: error);
-        case 404:
-          throw NotFoundException(message, details: error);
-        default:
-          throw ErghiException(message, statusCode: response.statusCode, details: error);
-      }
+      throw ErghiException.fromResponse(
+          response.statusCode, utf8.decode(response.bodyBytes),
+          headers: response.headers, fallbackMessage: 'Insights request failed');
     } catch (e) {
       if (e is ErghiException) rethrow;
       throw NetworkException('Network error: $e');

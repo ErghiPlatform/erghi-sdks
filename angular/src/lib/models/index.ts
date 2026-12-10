@@ -115,7 +115,14 @@ export interface ApiError {
   message: string;
   statusCode: number;
   errors?: Record<string, string[]>;
+  /** Machine code from the error envelope (`ErrorCodes`). Present on every response the platform now sends. */
+  code?: string;
+  /** Seconds to wait, on a 429. */
+  retryAfter?: number;
 }
+
+export * from './api-error';
+export * from './error-codes';
 
 export type InsightSentiment = 'Positive' | 'Neutral' | 'Negative';
 export type InsightOutcome = 'ResolvedByAi' | 'ResolvedByAgent' | 'HandedOffUnresolved' | 'Abandoned' | 'SpamOrEmpty';

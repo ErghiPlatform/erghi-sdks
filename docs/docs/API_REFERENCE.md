@@ -562,11 +562,59 @@ You receive `TurnRequested` (a request to write a reply, or a test ping), `TurnC
 
 ## Errors
 
-Errors are JSON. The fields you can rely on:
+Every error is JSON with one envelope. The fields you can rely on:
 
 - `error`: a sentence a person can read. Show this one.
-- `code`: a stable machine code, when the error has one.
-- `message` and `errors`: only on validation failures, below.
+- `message`: the same sentence (kept so a client that reads `message` works too).
+- `code`: a stable snake_case machine code. Branch on this, never on the sentence. Every response has one, including `401`, `403`, `404`, `405` and `415`, which used to answer with an empty body.
+- `errors`: on validation failures only, a map from camelCase field name to a list of messages.
+- Extra camelCase fields for particular codes (`limit`, `maxBytes`, `requiredScope`, `retryAfter`, `humanName`, `correlationId`).
+
+```json
+{ "error": "Rate limit exceeded. Try again shortly.", "message": "Rate limit exceeded. Try again shortly.", "code": "rate_limited", "retryAfter": 12 }
+```
+
+A `429` from the gateway carries `code: "rate_limited"` and `retryAfter` (seconds, also sent as the `Retry-After` header).
+
+**One exception: `POST /api/v1/auth/token`** keeps RFC 6749 so standard OAuth clients work. There `error` is the OAuth code (`invalid_client`, `invalid_request`, `unsupported_grant_type`), `error_description` is the sentence, and `message` and `code` repeat them.
+
+The full list of codes is `scripts/error-codes.json` in this repository (generated from the platform's `ApiErrorCodes.cs`). An unknown code is not an error: treat it as the default for its HTTP status (`400 bad_request`, `401 unauthorized`, `402 payment_required`, `403 forbidden`, `404 not_found`, `405 method_not_allowed`, `409 conflict`, `413 payload_too_large`, `415 unsupported_media_type`, `422 unprocessable_entity`, `429 rate_limited`, `500 internal_error`, `502 bad_gateway`, `503 service_unavailable`).
+
+### In the SDKs
+
+Each SDK reads the envelope, the shapes older servers sent (`{ "error": "<code>", "message": "..." }`, ProblemDetails, GoTrue, upper-case billing codes) and an empty or non-JSON body (the status default code), so one release works against both. Where the SDK already had a `code`, it keeps its old meaning; the server's code is in the field below.
+
+| SDK | Server `code` | Sentence | Field errors | Retry-after (429) |
+|---|---|---|---|---|
+| JavaScript | `err.errorCode` (`ErrorCodes`) | `err.message` | `err.errors` | `RateLimitError.retryAfter` |
+| Python | `err.error_code` (`erghi.error_codes`) | `str(err)` | `err.errors` | `RateLimitError.retry_after` |
+| .NET | `ex.ServerCode` (`ErrorCodes`) | `ex.Message` | `ex.Errors` | `RateLimitException.RetryAfter` |
+| Angular | `parseApiError(err).code` (`ErrorCodes`) | `.message` | `.errors` | `.retryAfter` |
+| Flutter | `e.code` (`ErghiErrorCodes`) | `e.message` | `e.errors` | `e.retryAfter` |
+| Swift | `error.erghiAPIError?.code` (`ErghiErrorCodes`) | `.message` | `.errors` | `.retryAfter` |
+
+```ts
+try {
+  await client.chat.getConversation(id);
+} catch (err) {
+  if (err instanceof ErghiError && err.errorCode === ErrorCodes.rateLimited) {
+    // wait err.retryAfter seconds
+  }
+}
+```
+
+```python
+try:
+    await client.chat.get_conversation(conversation_id)
+except ErghiError as err:
+    if err.error_code == error_codes.RATE_LIMITED:
+        ...  # wait err.retry_after seconds
+```
+
+```csharp
+try { await client.Chat.GetConversationAsync(id); }
+catch (ErghiException ex) when (ex.ServerCode == ErrorCodes.RateLimited) { /* wait ex.RetryAfter */ }
+```
 
 A rejected business rule:
 
@@ -602,9 +650,9 @@ cause. Quote the `correlationId` if you contact support:
 ```
 
 **Not signed in.** When the server cannot read the caller's identity from the token (for example a
-missing `workspace_id` claim), it answers `401` with `{ "error": "<reason>" }` and no `code`. A
-request with no valid token at all is refused by the gateway or authentication layer, and its body
-is not guaranteed to be JSON. Other `401` and `403` answers on conversation routes also carry only `error`.
+missing `workspace_id` claim), it answers `401` with the envelope (`code: "unauthorized"` or a more specific code). A
+request with no valid token at all is refused by the gateway or authentication layer; older servers
+sent an empty body there, so a client should fall back to the status default code.
 
 **Workspace access.** Before a request reaches its route, the server checks the caller's membership
 of the workspace named by the `X-Workspace-Id` header, the `X-Account-Id` header, or (with no

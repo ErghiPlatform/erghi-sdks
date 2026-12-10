@@ -315,7 +315,15 @@ class ErghiClient {
         }
         throw AuthenticationException('Visitor ID not found in identity response.');
       } else {
-        throw AuthenticationException('Failed to authenticate visitor: ${response.body}');
+        final env = ErghiErrorEnvelope.parse(response.statusCode, response.body,
+            headers: response.headers, fallbackMessage: 'Failed to authenticate visitor');
+        throw AuthenticationException(env.message,
+            statusCode: response.statusCode,
+            details: env.body,
+            code: env.code,
+            errors: env.errors,
+            extras: env.extras,
+            retryAfter: env.retryAfter);
       }
     } catch (e) {
       if (e is AuthenticationException) rethrow;

@@ -9,10 +9,21 @@ public class ErghiException : Exception
     public int? StatusCode { get; }
     public object? Details { get; }
 
-    /// <summary>The server's machine-readable code from the response body (for example
-    /// <c>offer_taken</c>, <c>private_reply_used</c>, <c>use_comment_reply</c>), or null when the
-    /// body had none. Set for the workspace (admin) resources.</summary>
+    /// <summary>The platform's machine code for an error that came from an HTTP response (for example
+    /// <c>file_too_large</c>, <c>offer_taken</c>, <c>plan_required</c>, or the status default such as
+    /// <c>unauthorized</c> when the body had none). Compare it with <see cref="ErrorCodes"/>. Null for errors the SDK
+    /// raises itself (network, hub, argument checks), which use <see cref="Code"/>.</summary>
     public string? ServerCode { get; init; }
+
+    /// <summary>Per-field messages of a <c>validation_failed</c> response, or null.</summary>
+    public IReadOnlyDictionary<string, string[]>? Errors { get; init; }
+
+    /// <summary>The other top-level fields of the error body (<c>limit</c>, <c>maxBytes</c>, <c>requiredScope</c>,
+    /// <c>correlationId</c>, ...), or null when the error did not come from a response.</summary>
+    public IReadOnlyDictionary<string, System.Text.Json.JsonElement>? Extras { get; init; }
+
+    /// <summary>Alias of <see cref="StatusCode"/>.</summary>
+    public int? Status => StatusCode;
 
     public ErghiException(string message, string code, int? statusCode = null, object? details = null)
         : base(message)
@@ -77,5 +88,38 @@ public sealed class ErghiApiException : ErghiException
         : base(message, code, statusCode, details)
     {
         Reason = reason;
+    }
+}
+
+internal static class ErrorFactory
+{
+    /// <summary>
+    /// The exception for a failed response. Mapping by status is unchanged (401 authentication, 400 validation, 404 not
+    /// found, 429 rate limit, anything else <see cref="ErghiException"/>, or <see cref="ErghiApiException"/> when
+    /// <paramref name="serverCodes"/> is set); every one now carries the parsed envelope.
+    /// </summary>
+    internal static ErghiException From(int status, string? body, System.Net.Http.Headers.HttpResponseHeaders? headers, bool serverCodes = false)
+    {
+        var env = ErrorEnvelope.Parse(status, body, headers);
+        var msg = env.Message;
+        if (serverCodes && status is not (401 or 404 or 429 or 400))
+        {
+            string? reason = null;
+            try
+            {
+                using var doc = System.Text.Json.JsonDocument.Parse(body ?? "");
+                if (doc.RootElement.TryGetProperty("reason", out var r) && r.ValueKind == System.Text.Json.JsonValueKind.String) reason = r.GetString();
+            }
+            catch (System.Text.Json.JsonException) { }
+            return new ErghiApiException(msg, env.Code, status, reason, body) { ServerCode = env.Code, Errors = env.Errors, Extras = env.Extras };
+        }
+        return status switch
+        {
+            401 => new AuthenticationException(msg) { ServerCode = env.Code, Errors = env.Errors, Extras = env.Extras },
+            400 => new ValidationException(msg, body) { ServerCode = env.Code, Errors = env.Errors, Extras = env.Extras },
+            404 => new NotFoundException(msg) { ServerCode = env.Code, Errors = env.Errors, Extras = env.Extras },
+            429 => new RateLimitException(msg, env.RetryAfter) { ServerCode = env.Code, Errors = env.Errors, Extras = env.Extras },
+            _ => new ErghiException(msg, "HTTP_ERROR", status, body) { ServerCode = env.Code, Errors = env.Errors, Extras = env.Extras },
+        };
     }
 }

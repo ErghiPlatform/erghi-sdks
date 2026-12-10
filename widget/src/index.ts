@@ -2511,9 +2511,10 @@ class UploadError extends Error {
 
 async function readErrorReason(res: Response): Promise<string> {
   try {
-    const body = (await res.json()) as { error?: unknown; message?: unknown };
-    const reason = body.error ?? body.message;
-    return typeof reason === 'string' ? reason.slice(0, 200) : '';
+    const body = (await res.json()) as { error?: unknown; message?: unknown; error_description?: unknown };
+    // The envelope puts the same sentence in `error` and `message`; an older server put a code in `error`.
+    const first = [body.message, body.error_description, body.error].find((v) => typeof v === 'string' && v !== '');
+    return typeof first === 'string' ? first.slice(0, 200) : '';
   } catch {
     return '';
   }
@@ -2539,7 +2540,9 @@ async function refusesPreChatEmail(res: Response): Promise<boolean> {
 async function readErrorCode(res: Response): Promise<string | null> {
   try {
     const body = await res.json();
-    return typeof body?.code === 'string' ? body.code : null;
+    if (typeof body?.code === 'string' && body.code !== '') return body.code;
+    // Older servers carried the code in `error` (`{ error: 'widget_inactive', message }`).
+    return typeof body?.error === 'string' && /^[a-z][a-z0-9_]*$/.test(body.error) ? body.error : null;
   } catch {
     return null;
   }

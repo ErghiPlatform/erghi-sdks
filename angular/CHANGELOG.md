@@ -1,3 +1,9 @@
+## Unreleased
+
+No version bump here; the maintainer picks the number.
+
+- New: `parseApiError(err)` reads an `HttpErrorResponse` into `{ code, message, status, errors, retryAfter, extras }` (new envelope, older shapes, empty body, OAuth shape). `ErrorCodes` (generated from the platform's `ApiErrorCodes.cs`) and `ApiError.code` / `retryAfter` are exported. The error interceptor logs the envelope's code and sentence.
+
 ## 1.2.1 (2026-11-18)
 
 - Fix (types): `Conversation.status` and `Message.type` list the PascalCase values the API sends (`'Open'`, `'Queued'`, `'Text'`...) alongside the old lowercase spellings; `Message.sender` adds `'bot'` and `'user'`; `Conversation` gains `channel` and `startedAt`, `Message` gains `readAt`. No runtime change. Browser apps do not use API keys, so the key-scoped conversation endpoints are not wired here.
