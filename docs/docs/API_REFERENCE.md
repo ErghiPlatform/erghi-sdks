@@ -637,4 +637,4 @@ Other codes you may see include `plan_upgrade_required` (`403`), `insufficient_s
 | `404` | Not found, or it belongs to another workspace. |
 | `409` | It conflicts with the current state, such as a name that is already taken. |
 | `429` | Too many requests. Wait for the `Retry-After` seconds. |
-| `5xx` | Something went wrong on our side. Try again; if it keeps happening, email [hello@erghi.ai](mailto:hello@erghi.ai). |
+| `5xx` | Something went wrong on our side. Try again; if it keeps happening, email [support@erghi.ai](mailto:support@erghi.ai). |

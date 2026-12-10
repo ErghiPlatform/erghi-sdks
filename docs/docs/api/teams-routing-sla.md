@@ -94,3 +94,7 @@ the existing backlog.
 
 - The full `GET` response shapes.
 - Conversation-level assignment, labels, macros and saved replies have their own routes and are not covered yet.
+
+## Assignable members
+
+`GET /api/v1/inbox-settings/members` (needs `manage_inbox_settings`) returns the active teammates who can see conversations, as `[{ userId, displayName, email }]`. `email` is `null` unless the caller can also manage users. Checked against `AssignableMembersController` on 2026-12-09.

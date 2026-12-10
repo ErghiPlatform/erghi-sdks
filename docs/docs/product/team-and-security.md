@@ -94,4 +94,4 @@ To delete one person's data sooner, for example when they ask you to, **erase** 
 [Contacts](./inbox.md#contacts).
 
 All traffic to Erghi uses TLS, and the credentials you give for your APIs are stored encrypted. For
-security or compliance questions, email [hello@erghi.ai](mailto:hello@erghi.ai).
+security or compliance questions, email [support@erghi.ai](mailto:support@erghi.ai).

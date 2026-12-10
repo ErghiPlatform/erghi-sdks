@@ -38,4 +38,4 @@ to go from sign-up to your first live conversation.
 
 ## Need help?
 
-Use the chat on [erghi.ai](https://erghi.ai), or email [hello@erghi.ai](mailto:hello@erghi.ai).
+Use the chat on [erghi.ai](https://erghi.ai), or email [support@erghi.ai](mailto:support@erghi.ai).

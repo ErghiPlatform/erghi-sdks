@@ -33,7 +33,7 @@ a set-up screen before anything else:
 3. Erghi then shows **Save your recovery codes**. They are shown once. Store them somewhere safe:
    a recovery code plus your password is how you get back in if you lose your phone.
 
-If you have no recovery codes and lose your authenticator, email [hello@erghi.ai](mailto:hello@erghi.ai).
+If you have no recovery codes and lose your authenticator, email [support@erghi.ai](mailto:support@erghi.ai).
 Accounts that sign in through single sign-on use their identity provider instead. API keys are not
 affected; see [API reference](./API_REFERENCE.md#teammate-token-for-your-own-internal-tools) for
 what this means for scripts that sign in as a person.
@@ -132,4 +132,4 @@ On Enterprise, yes. Contact [sales@erghi.ai](mailto:sales@erghi.ai).
 
 **Is my data encrypted?**
 All traffic to Erghi uses TLS. For security or compliance questions, email
-[hello@erghi.ai](mailto:hello@erghi.ai).
+[support@erghi.ai](mailto:support@erghi.ai).

@@ -254,8 +254,7 @@ def handle_webhook(request):
 ```
 
 `verify_webhook(secret, headers, body)` does the same check but raises a typed reason (bad
-signature, stale timestamp). `generate_identity_hash` is deprecated: superseded by signed
-identity tokens (`create_identity_token`); the hash still works for GUID visitor ids.
+signature, stale timestamp).
 
 ## Widgets, knowledge base and webhooks
 
