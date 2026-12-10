@@ -7,8 +7,13 @@
 
 export const RTL_LOCALES = ['ar', 'he', 'fa', 'ur'] as const;
 
+/** The primary language subtag of a locale, lower-cased: "ar-EG" -> "ar", "fil_PH" -> "fil". */
+export function primaryLanguage(locale: string): string {
+  return locale.split(/[-_]/)[0].toLowerCase();
+}
+
 export function isRtlLocale(locale: string): boolean {
-  return (RTL_LOCALES as readonly string[]).includes(locale.slice(0, 2).toLowerCase());
+  return (RTL_LOCALES as readonly string[]).includes(primaryLanguage(locale));
 }
 
 export type WidgetDirection = 'auto' | 'ltr' | 'rtl';
@@ -34,8 +39,10 @@ const EN: Record<string, string> = {
   'widget.attach.hint': 'One file per message',
   'widget.error.attachment': "The file couldn't be attached.",
   'widget.error.replyTimeout': "We're having trouble getting a response. Please try again.",
-  'widget.inactivity.warning': 'This chat will close in about {minutes} min due to inactivity. Send a message to stay connected.',
-  'widget.inactivity.stillThere': 'Still there? This chat will close in about {minutes} min unless you reply.',
+  'widget.inactivity.warning.one': 'This chat will close in about {minutes} minute due to inactivity. Send a message to stay connected.',
+  'widget.inactivity.warning.other': 'This chat will close in about {minutes} minutes due to inactivity. Send a message to stay connected.',
+  'widget.inactivity.stillThere.one': 'Still there? This chat will close in about {minutes} minute unless you reply.',
+  'widget.inactivity.stillThere.other': 'Still there? This chat will close in about {minutes} minutes unless you reply.',
   'widget.session.ended': 'This conversation has ended. Start a new chat if you need more help.',
   'widget.label.ai': 'AI Assistant',
   'widget.label.agent': 'Support Agent',
@@ -114,8 +121,18 @@ const AR: Record<string, string> = {
   'widget.attach.hint': 'ملف واحد لكل رسالة',
   'widget.error.attachment': 'تعذّر إرفاق الملف.',
   'widget.error.replyTimeout': 'نواجه مشكلة في الحصول على رد. برجاء المحاولة مرة أخرى.',
-  'widget.inactivity.warning': 'ستُغلق هذه المحادثة خلال {minutes} دقيقة تقريبًا بسبب عدم النشاط. أرسل رسالة للبقاء متصلاً.',
-  'widget.inactivity.stillThere': 'هل ما زلت هنا؟ ستُغلق المحادثة خلال {minutes} دقيقة تقريبًا ما لم ترد.',
+  'widget.inactivity.warning.zero': 'ستُغلق هذه المحادثة خلال {minutes} دقيقة تقريبًا بسبب عدم النشاط. أرسل رسالة للبقاء متصلاً.',
+  'widget.inactivity.warning.one': 'ستُغلق هذه المحادثة خلال دقيقة واحدة تقريبًا بسبب عدم النشاط. أرسل رسالة للبقاء متصلاً.',
+  'widget.inactivity.warning.two': 'ستُغلق هذه المحادثة خلال دقيقتين تقريبًا بسبب عدم النشاط. أرسل رسالة للبقاء متصلاً.',
+  'widget.inactivity.warning.few': 'ستُغلق هذه المحادثة خلال {minutes} دقائق تقريبًا بسبب عدم النشاط. أرسل رسالة للبقاء متصلاً.',
+  'widget.inactivity.warning.many': 'ستُغلق هذه المحادثة خلال {minutes} دقيقة تقريبًا بسبب عدم النشاط. أرسل رسالة للبقاء متصلاً.',
+  'widget.inactivity.warning.other': 'ستُغلق هذه المحادثة خلال {minutes} دقيقة تقريبًا بسبب عدم النشاط. أرسل رسالة للبقاء متصلاً.',
+  'widget.inactivity.stillThere.zero': 'هل ما زلت هنا؟ ستُغلق المحادثة خلال {minutes} دقيقة تقريبًا ما لم ترد.',
+  'widget.inactivity.stillThere.one': 'هل ما زلت هنا؟ ستُغلق المحادثة خلال دقيقة واحدة تقريبًا ما لم ترد.',
+  'widget.inactivity.stillThere.two': 'هل ما زلت هنا؟ ستُغلق المحادثة خلال دقيقتين تقريبًا ما لم ترد.',
+  'widget.inactivity.stillThere.few': 'هل ما زلت هنا؟ ستُغلق المحادثة خلال {minutes} دقائق تقريبًا ما لم ترد.',
+  'widget.inactivity.stillThere.many': 'هل ما زلت هنا؟ ستُغلق المحادثة خلال {minutes} دقيقة تقريبًا ما لم ترد.',
+  'widget.inactivity.stillThere.other': 'هل ما زلت هنا؟ ستُغلق المحادثة خلال {minutes} دقيقة تقريبًا ما لم ترد.',
   'widget.session.ended': 'انتهت هذه المحادثة. ابدأ محادثة جديدة إذا احتجت مساعدة إضافية.',
   'widget.label.ai': 'المساعد الذكي',
   'widget.label.agent': 'ممثل الدعم',
@@ -194,8 +211,10 @@ const ES: Record<string, string> = {
   'widget.attach.hint': 'Un archivo por mensaje',
   'widget.error.attachment': 'No se pudo adjuntar el archivo.',
   'widget.error.replyTimeout': 'Estamos teniendo problemas para obtener una respuesta. Inténtalo de nuevo.',
-  'widget.inactivity.warning': 'Este chat se cerrará en unos {minutes} min por inactividad. Envía un mensaje para seguir conectado.',
-  'widget.inactivity.stillThere': '¿Sigues ahí? Este chat se cerrará en unos {minutes} min si no respondes.',
+  'widget.inactivity.warning.one': 'Este chat se cerrará en aproximadamente {minutes} minuto por inactividad. Envía un mensaje para seguir conectado.',
+  'widget.inactivity.warning.other': 'Este chat se cerrará en aproximadamente {minutes} minutos por inactividad. Envía un mensaje para seguir conectado.',
+  'widget.inactivity.stillThere.one': '¿Sigues ahí? Este chat se cerrará en aproximadamente {minutes} minuto si no respondes.',
+  'widget.inactivity.stillThere.other': '¿Sigues ahí? Este chat se cerrará en aproximadamente {minutes} minutos si no respondes.',
   'widget.session.ended': 'Esta conversación ha terminado. Inicia un nuevo chat si necesitas más ayuda.',
   'widget.label.ai': 'Asistente IA',
   'widget.label.agent': 'Agente de soporte',
@@ -274,8 +293,10 @@ const DE: Record<string, string> = {
   'widget.attach.hint': 'Eine Datei pro Nachricht',
   'widget.error.attachment': 'Die Datei konnte nicht angehängt werden.',
   'widget.error.replyTimeout': 'Wir haben gerade Probleme, eine Antwort zu erhalten. Bitte versuchen Sie es erneut.',
-  'widget.inactivity.warning': 'Dieser Chat wird wegen Inaktivität in etwa {minutes} Min. geschlossen. Senden Sie eine Nachricht, um verbunden zu bleiben.',
-  'widget.inactivity.stillThere': 'Sind Sie noch da? Dieser Chat wird in etwa {minutes} Min. geschlossen, wenn Sie nicht antworten.',
+  'widget.inactivity.warning.one': 'Dieser Chat wird wegen Inaktivität in etwa {minutes} Minute geschlossen. Senden Sie eine Nachricht, um verbunden zu bleiben.',
+  'widget.inactivity.warning.other': 'Dieser Chat wird wegen Inaktivität in etwa {minutes} Minuten geschlossen. Senden Sie eine Nachricht, um verbunden zu bleiben.',
+  'widget.inactivity.stillThere.one': 'Sind Sie noch da? Dieser Chat wird in etwa {minutes} Minute geschlossen, wenn Sie nicht antworten.',
+  'widget.inactivity.stillThere.other': 'Sind Sie noch da? Dieser Chat wird in etwa {minutes} Minuten geschlossen, wenn Sie nicht antworten.',
   'widget.session.ended': 'Diese Unterhaltung ist beendet. Starten Sie einen neuen Chat, wenn Sie weitere Hilfe brauchen.',
   'widget.label.ai': 'KI-Assistent',
   'widget.label.agent': 'Support-Mitarbeiter',
@@ -354,8 +375,10 @@ const FR: Record<string, string> = {
   'widget.attach.hint': 'Un fichier par message',
   'widget.error.attachment': "Le fichier n'a pas pu être joint.",
   'widget.error.replyTimeout': 'Nous avons du mal à obtenir une réponse. Veuillez réessayer.',
-  'widget.inactivity.warning': 'Ce chat sera fermé dans environ {minutes} min pour inactivité. Envoyez un message pour rester connecté.',
-  'widget.inactivity.stillThere': 'Toujours là ? Ce chat sera fermé dans environ {minutes} min sans réponse de votre part.',
+  'widget.inactivity.warning.one': 'Ce chat sera fermé dans environ {minutes} minute pour inactivité. Envoyez un message pour rester connecté.',
+  'widget.inactivity.warning.other': 'Ce chat sera fermé dans environ {minutes} minutes pour inactivité. Envoyez un message pour rester connecté.',
+  'widget.inactivity.stillThere.one': 'Toujours là ? Ce chat sera fermé dans environ {minutes} minute sans réponse de votre part.',
+  'widget.inactivity.stillThere.other': 'Toujours là ? Ce chat sera fermé dans environ {minutes} minutes sans réponse de votre part.',
   'widget.session.ended': 'Cette conversation est terminée. Démarrez un nouveau chat si vous avez besoin d\'aide.',
   'widget.label.ai': 'Assistant IA',
   'widget.label.agent': 'Agent du support',
@@ -434,8 +457,10 @@ const NL: Record<string, string> = {
   'widget.attach.hint': 'Eén bestand per bericht',
   'widget.error.attachment': 'Het bestand kon niet worden bijgevoegd.',
   'widget.error.replyTimeout': 'We krijgen nu geen antwoord. Probeer het opnieuw.',
-  'widget.inactivity.warning': 'Deze chat wordt over ongeveer {minutes} min gesloten wegens inactiviteit. Stuur een bericht om verbonden te blijven.',
-  'widget.inactivity.stillThere': 'Ben je er nog? Deze chat wordt over ongeveer {minutes} min gesloten als je niet reageert.',
+  'widget.inactivity.warning.one': 'Deze chat wordt over ongeveer {minutes} minuut gesloten wegens inactiviteit. Stuur een bericht om verbonden te blijven.',
+  'widget.inactivity.warning.other': 'Deze chat wordt over ongeveer {minutes} minuten gesloten wegens inactiviteit. Stuur een bericht om verbonden te blijven.',
+  'widget.inactivity.stillThere.one': 'Ben je er nog? Deze chat wordt over ongeveer {minutes} minuut gesloten als je niet reageert.',
+  'widget.inactivity.stillThere.other': 'Ben je er nog? Deze chat wordt over ongeveer {minutes} minuten gesloten als je niet reageert.',
   'widget.session.ended': 'Dit gesprek is beëindigd. Start een nieuwe chat als je meer hulp nodig hebt.',
   'widget.label.ai': 'AI-assistent',
   'widget.label.agent': 'Supportmedewerker',
@@ -503,7 +528,63 @@ const BUNDLED: Record<string, Record<string, string>> = { en: EN, ar: AR, es: ES
 export const BUNDLED_LOCALES = Object.keys(BUNDLED);
 
 export function bundledTranslations(locale: string): Record<string, string> {
-  return { ...EN, ...(BUNDLED[locale.slice(0, 2).toLowerCase()] ?? {}) };
+  return { ...EN, ...(BUNDLED[primaryLanguage(locale)] ?? {}) };
+}
+
+/**
+ * Plural variants of a string live under `<key>.<category>` where category is a CLDR plural
+ * category (zero/one/two/few/many/other). Arabic needs all six; English, German, Spanish, French
+ * and Dutch need one/other. `other` is required for every language and is the fallback.
+ */
+export type PluralCategory = 'zero' | 'one' | 'two' | 'few' | 'many' | 'other';
+
+const pluralRules = new Map<string, Intl.PluralRules | null>();
+
+/** The CLDR plural category of `count` in `locale`; `other` when the runtime has no rules for it. */
+export function pluralCategory(locale: string, count: number): PluralCategory {
+  const lang = primaryLanguage(locale);
+  let rules = pluralRules.get(lang);
+  if (rules === undefined) {
+    try {
+      rules = new Intl.PluralRules(lang);
+    } catch {
+      rules = null;
+    }
+    pluralRules.set(lang, rules);
+  }
+  return rules ? (rules.select(count) as PluralCategory) : 'other';
+}
+
+/** Pick `<key>.<category>` for `count`, then `<key>.other`, then the plain `<key>`; undefined if none. */
+export function pluralText(
+  translations: Record<string, string>,
+  key: string,
+  locale: string,
+  count: number
+): string | undefined {
+  return (
+    translations[`${key}.${pluralCategory(locale, count)}`] ??
+    translations[`${key}.other`] ??
+    translations[key]
+  );
+}
+
+/**
+ * Overlay server translations on the bundled ones. A server row for a plain key that the bundle
+ * ships as plural variants replaces those variants, so the workspace's wording is not hidden by them.
+ */
+export function mergeTranslations(
+  bundled: Record<string, string>,
+  remote: Record<string, string>
+): Record<string, string> {
+  const merged = { ...bundled };
+  for (const key of Object.keys(remote)) {
+    if (/\.(zero|one|two|few|many|other)$/.test(key)) continue;
+    for (const cat of ['zero', 'one', 'two', 'few', 'many', 'other']) {
+      if (!(`${key}.${cat}` in remote)) delete merged[`${key}.${cat}`];
+    }
+  }
+  return { ...merged, ...remote };
 }
 
 /** Replace `{token}` placeholders in a translated string. */

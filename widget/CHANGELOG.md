@@ -1,3 +1,13 @@
+## 1.9.0 (2026-12-10)
+
+- Fixed: counts are worded with each language's real plural rules (`Intl.PluralRules`). The "this chat will close in N minutes" notices said "N min" in every language; Arabic now reads دقيقة واحدة, دقيقتين, 3 دقائق, 11 دقيقة, and English, Spanish, German, French and Dutch use the singular and plural of "minute". Plural variants are keys like `widget.inactivity.warning.few`; a server translation of the plain key still overrides them.
+- Dutch (nl) was already bundled; this release adds a test that every bundled language defines all 73 keys and every plural form it needs, and checks Dutch is picked from `locale`, `erghi:locale`, `<html lang>` and `navigator.languages`.
+- Fixed: the language is read as a proper BCP 47 tag. A three-letter language such as `fil` was cut to `fi` and got Finnish handling; it is now kept whole and falls back to English.
+- Changed: the widget no longer reads `localStorage['ui-language']` from the host page. That key belongs to the Erghi admin portal, so a customer site using it for its own purpose could change the widget's language. Use the `locale` option, `erghi:locale`, `<html lang>` or the browser language.
+- Changed: when no language is set, every entry of `navigator.languages` is tried before English, not only the first.
+- Fixed: a visitor writing into a conversation that already ended (a close the widget missed, such as a stale tab or an idle auto-close) no longer sees "Message failed to send". The platform starts a new conversation and answers with `newConversation: true`, its `conversationId` and a new `visitorToken`; the widget switches to it, saves the session and reconnects, so replies arrive without a reload. Needs the matching platform release; older platforms keep the previous behaviour.
+- Docs: the README lists all six bundled languages and the plural behaviour.
+
 ## 1.8.0 (2026-12-08)
 
 - Fixed: with no `apiUrl` the widget called `http://localhost:5080`, so a script tag without `data-api-url` broke on every customer site. The default is now `https://api.erghi.ai`; it is the local stack only when the page itself is on localhost (127.0.0.1, [::1] or *.localhost). The embed snippets in the READMEs still set `data-api-url`.

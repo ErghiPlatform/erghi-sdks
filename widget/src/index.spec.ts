@@ -1,4 +1,4 @@
-import ErghiWidget, { escapeHtml } from './index';
+import ErghiWidget, { escapeHtml, normalizeLocale } from './index';
 import { ConversationRealtimeClient, RealtimeHandlers } from './realtime';
 
 const getShadowRoot = () => document.getElementById('erghi-widget-root')?.shadowRoot;
@@ -269,6 +269,45 @@ describe('ErghiWidget', () => {
           headers: expect.objectContaining({ 'X-Visitor-Token': 'tok-abc123' }),
         })
       );
+    });
+
+    it('switches to the new conversation when the server started one for an ended chat', async () => {
+      await widget.open();
+      await (widget as any).startConversation();
+      await flushPromises();
+      (global.fetch as jest.Mock).mockClear();
+      (global.fetch as jest.Mock).mockResolvedValue({
+        ok: true,
+        json: async () => ({ id: 'm2', conversationId: 'conv-new-2', visitorToken: 'tok-new', newConversation: true }),
+      });
+
+      const input = getShadowRoot()?.getElementById('cf-input') as HTMLInputElement;
+      input.value = 'are you there?';
+      (getShadowRoot()?.getElementById('cf-send') as HTMLButtonElement).click();
+      await flushPromises();
+
+      expect((widget as any).conversationId).toBe('conv-new-2');
+      expect((widget as any).visitorToken).toBe('tok-new');
+      const saved = JSON.parse(localStorage.getItem('erghi:session:test-widget-uuid') || '{}');
+      expect(saved).toEqual(expect.objectContaining({ conversationId: 'conv-new-2', visitorToken: 'tok-new' }));
+    });
+
+    it('keeps the conversation when the reply is for the same one', async () => {
+      await widget.open();
+      await (widget as any).startConversation();
+      await flushPromises();
+      (global.fetch as jest.Mock).mockResolvedValue({
+        ok: true,
+        json: async () => ({ id: 'm3', conversationId: 'conv-vt-1', newConversation: false }),
+      });
+
+      const input = getShadowRoot()?.getElementById('cf-input') as HTMLInputElement;
+      input.value = 'hello again';
+      (getShadowRoot()?.getElementById('cf-send') as HTMLButtonElement).click();
+      await flushPromises();
+
+      expect((widget as any).conversationId).toBe('conv-vt-1');
+      expect((widget as any).visitorToken).toBe('tok-abc123');
     });
 
     it('sends the token as X-Visitor-Token on the heartbeat call', async () => {
@@ -1603,6 +1642,65 @@ describe('ErghiWidget', () => {
       expect((arWidget as any).buildMetadata().locale).toBe('ar');
       arWidget.destroy();
       localStorage.clear();
+    });
+
+    it('detects Dutch from the stored choice, the page language and the browser languages', async () => {
+      localStorage.setItem('erghi:locale', 'nl-BE');
+      const stored = new ErghiWidget(mockConfig);
+      await flushPromises();
+      const shadow = (stored as any).shadow as ShadowRoot;
+      expect(shadow.querySelector('.root')?.getAttribute('lang')).toBe('nl');
+      expect(shadow.querySelector('.root')?.getAttribute('dir')).toBe('ltr');
+      expect((shadow.getElementById('cf-input') as HTMLInputElement).placeholder).toBe('Typ een bericht…');
+      stored.destroy();
+      localStorage.clear();
+
+      document.documentElement.lang = 'nl-NL';
+      const page = new ErghiWidget(mockConfig);
+      await flushPromises();
+      expect((page as any).locale).toBe('nl');
+      page.destroy();
+      document.documentElement.lang = '';
+
+      const langs = jest.spyOn(navigator, 'languages', 'get').mockReturnValue(['nl-NL', 'en']);
+      const browser = new ErghiWidget(mockConfig);
+      await flushPromises();
+      expect((browser as any).locale).toBe('nl');
+      browser.destroy();
+      langs.mockRestore();
+    });
+
+    it('keeps a three-letter language intact instead of truncating it to another language', () => {
+      expect(normalizeLocale('fil-PH')).toBe('fil');
+      expect(normalizeLocale('nl_BE')).toBe('nl');
+      expect(normalizeLocale('zh-Hant-TW')).toBe('zh');
+    });
+
+    it('does not read the admin portal\'s ui-language key from the host page', async () => {
+      localStorage.setItem('ui-language', 'ar');
+      const w = new ErghiWidget(mockConfig);
+      await flushPromises();
+      expect((w as any).locale).toBe('en');
+      w.destroy();
+      localStorage.clear();
+    });
+
+    it.each([
+      ['ar', 1, 'ستُغلق هذه المحادثة خلال دقيقة واحدة تقريبًا'],
+      ['ar', 2, 'ستُغلق هذه المحادثة خلال دقيقتين تقريبًا'],
+      ['ar', 3, 'ستُغلق هذه المحادثة خلال 3 دقائق تقريبًا'],
+      ['ar', 10, 'ستُغلق هذه المحادثة خلال 10 دقائق تقريبًا'],
+      ['ar', 11, 'ستُغلق هذه المحادثة خلال 11 دقيقة تقريبًا'],
+      ['en', 1, 'This chat will close in about 1 minute due'],
+      ['en', 5, 'This chat will close in about 5 minutes due'],
+      ['nl', 1, 'over ongeveer 1 minuut'],
+      ['nl', 5, 'over ongeveer 5 minuten'],
+    ])('words the inactivity warning for %s with %i minute(s) in the right plural form', async (locale, mins, expected) => {
+      const w = new ErghiWidget({ ...mockConfig, locale });
+      await flushPromises();
+      const text = (w as any).trp('widget.inactivity.warning', 'fallback', mins, { minutes: mins }) as string;
+      expect(text).toContain(expected);
+      w.destroy();
     });
 
     it('ignores a configured locale that is not a language tag', async () => {

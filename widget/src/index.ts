@@ -9,7 +9,7 @@ export type { ChatAction, ChatActionKind } from './actions';
 export type { ProductCard } from './products';
 import { playMessageNotification } from './notification';
 import { markCampaignSeen, parseCampaigns, pickCampaign, PublicCampaign, readSeenCampaigns } from './campaigns';
-import { bundledTranslations, interpolate, isRtlLocale, WidgetDirection } from './locale';
+import { bundledTranslations, interpolate, isRtlLocale, mergeTranslations, pluralText, WidgetDirection } from './locale';
 import {
   cleanPreChatValues, parsePreChatSettings, PRECHAT_MAX_EMAIL, PRECHAT_MAX_NAME, PRECHAT_OFF, preChatPending,
   PreChatError, PreChatSettings, PreChatValues, validatePreChat,
@@ -306,11 +306,16 @@ export default class ErghiWidget {
   private detectLocale(): string {
     const configured = normalizeLocale(this.config.locale);
     if (configured) return configured;
+    let stored: string | null = null;
     try {
-      const stored = localStorage.getItem('erghi:locale') || localStorage.getItem('ui-language');
-      if (stored) return stored.slice(0, 2);
+      stored = localStorage.getItem('erghi:locale');
     } catch { /* ignore */ }
-    return (document.documentElement.lang || navigator.language || 'en').slice(0, 2);
+    const candidates = [stored, document.documentElement.lang, ...(navigator.languages ?? []), navigator.language];
+    for (const candidate of candidates) {
+      const locale = normalizeLocale(candidate);
+      if (locale) return locale;
+    }
+    return 'en';
   }
 
   private tr(key: string, fallback: string): string {
@@ -322,9 +327,18 @@ export default class ErghiWidget {
     return interpolate(this.tr(key, fallback), params);
   }
 
+  /**
+   * Translate a count-bearing string: `<key>.<CLDR category>` for the visitor's language (Arabic has
+   * zero/one/two/few/many/other), then `<key>.other`, then the plain key, then `fallback`.
+   */
+  private trp(key: string, fallback: string, count: number, params: Record<string, string | number> = {}): string {
+    const template = pluralText(this.translations, key, this.locale, count) ?? fallback;
+    return interpolate(template, { count, ...params });
+  }
+
   private async loadTranslations(): Promise<void> {
     this.locale = this.detectLocale();
-    // Bundled EN/AR/ES strings first, so the widget is localized even offline;
+    // Bundled strings first, so the widget is localized even offline;
     // server-managed translations override them when available.
     this.translations = bundledTranslations(this.locale);
     const remote = await fetchJsonWithTimeout(
@@ -332,7 +346,7 @@ export default class ErghiWidget {
       STARTUP_FETCH_TIMEOUT_MS
     );
     if (remote && typeof remote === 'object') {
-      this.translations = { ...this.translations, ...(remote as Record<string, string>) };
+      this.translations = mergeTranslations(this.translations, remote as Record<string, string>);
     }
   }
 
@@ -1203,6 +1217,24 @@ export default class ErghiWidget {
     }
   }
 
+  /**
+   * The server answers a message sent into a conversation that already ended (a close this widget
+   * missed: a stale tab, an idle auto-close) by starting a fresh conversation and returning its id and
+   * visitor token with `newConversation: true`. Switch to it so replies arrive here without a reload.
+   */
+  private async adoptNewConversationIfStarted(saved: Record<string, unknown>): Promise<void> {
+    if ((saved.newConversation ?? saved.NewConversation) !== true) return;
+    const newId = (saved.conversationId ?? saved.ConversationId) as string | undefined;
+    const token = (saved.visitorToken ?? saved.VisitorToken) as string | undefined;
+    if (!newId || !token || newId === this.conversationId) return;
+    this.conversationId = newId;
+    this.visitorToken = token;
+    this.secureContextExpiresAt = 0;
+    this.saveSession();
+    await this.connectRealtime();
+    this.startHeartbeat();
+  }
+
   /** The chat cannot work here (deactivated widget, refused origin): say so and stop accepting input. */
   private blockChat(message: string): void {
     this.chatBlocked = true;
@@ -1275,6 +1307,7 @@ export default class ErghiWidget {
       const serverId = saved.id ?? saved.Id;
       this.replaceTempId(tempId, serverId);
       this.knownMessageIds.add(serverId);
+      await this.adoptNewConversationIfStarted(saved);
       this.afterVisitorSend();
     } catch (err) {
       console.error('[Erghi] Send failed:', err);
@@ -1728,9 +1761,10 @@ export default class ErghiWidget {
         },
         onInactivityWarning: (payload) => {
           const mins = Math.max(1, Math.ceil(payload.secondsUntilClose / 60));
-          this.addSystemMessage(this.trf(
+          this.addSystemMessage(this.trp(
             'widget.inactivity.warning',
             'This chat will close in about {minutes} min due to inactivity. Send a message to stay connected.',
+            mins,
             { minutes: mins }
           ));
         },
@@ -1865,9 +1899,10 @@ export default class ErghiWidget {
         if (now - this.lastInactivityWarningAt > 120_000) {
           this.lastInactivityWarningAt = now;
           const mins = Math.max(1, Math.ceil(data.secondsUntilClose / 60));
-          this.addSystemMessage(this.trf(
+          this.addSystemMessage(this.trp(
             'widget.inactivity.stillThere',
             'Still there? This chat will close in about {minutes} min unless you reply.',
+            mins,
             { minutes: mins }
           ));
         }
@@ -2669,10 +2704,10 @@ function parseJsonAttr(raw: string | null): Record<string, unknown> | undefined 
 }
 
 /** Auto-init from script tag attributes */
-/** The primary language subtag of a BCP 47 tag ("en-US" → "en"), or null for anything else. */
+/** The primary language subtag of a BCP 47 tag ("en-US" → "en", "fil-PH" → "fil"), or null for anything else. */
 export function normalizeLocale(value: string | null | undefined): string | null {
   const match = /^([a-zA-Z]{2,3})(?:[-_][a-zA-Z0-9]{1,8})*$/.exec((value ?? '').trim());
-  return match ? match[1].toLowerCase().slice(0, 2) : null;
+  return match ? match[1].toLowerCase() : null;
 }
 
 function autoInit(): void {

@@ -174,13 +174,19 @@ first reply does, and links it to the campaign.
 
 ### Localization & RTL
 
-The widget ships with built-in English, Arabic, and Spanish UI strings and full
+The widget ships with built-in English, Arabic, Spanish, German, French and Dutch UI strings and full
 right-to-left layout. With `direction: 'auto'` (the default) it detects the
-visitor's locale from `localStorage('erghi:locale')`, `<html lang>`, or the
-browser language — Arabic visitors automatically get a mirrored RTL layout with
-Arabic system messages. Force a direction with `direction: 'rtl'` or the
+visitor's locale from the `locale` option, `localStorage('erghi:locale')`, `<html lang>`, then
+`navigator.languages` — Arabic visitors automatically get a mirrored RTL layout with
+Arabic system messages, and a Dutch browser gets Dutch. Any other language shows English. Force a direction with `direction: 'rtl'` or the
 `data-direction="rtl"` script attribute. Server-managed translations
 (`/api/v1/i18n/translations?context=widget`) override the bundled strings.
+
+Strings that carry a count (the "this chat will close in N minutes" notices) use each language's
+plural rules through `Intl.PluralRules`: Arabic has six forms (دقيقة واحدة, دقيقتين, 3 دقائق, 11 دقيقة),
+English, German, Spanish, French and Dutch have singular and plural. A server translation for a plain key
+such as `widget.inactivity.warning` replaces the bundled forms; to override per form, send
+`widget.inactivity.warning.one`, `.two`, `.few`, `.many` and `.other`.
 
 ## API Methods
 
