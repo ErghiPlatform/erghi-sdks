@@ -271,6 +271,45 @@ describe('ErghiWidget', () => {
       );
     });
 
+    it('switches to the new conversation when the server started one for an ended chat', async () => {
+      await widget.open();
+      await (widget as any).startConversation();
+      await flushPromises();
+      (global.fetch as jest.Mock).mockClear();
+      (global.fetch as jest.Mock).mockResolvedValue({
+        ok: true,
+        json: async () => ({ id: 'm2', conversationId: 'conv-new-2', visitorToken: 'tok-new', newConversation: true }),
+      });
+
+      const input = getShadowRoot()?.getElementById('cf-input') as HTMLInputElement;
+      input.value = 'are you there?';
+      (getShadowRoot()?.getElementById('cf-send') as HTMLButtonElement).click();
+      await flushPromises();
+
+      expect((widget as any).conversationId).toBe('conv-new-2');
+      expect((widget as any).visitorToken).toBe('tok-new');
+      const saved = JSON.parse(localStorage.getItem('erghi:session:test-widget-uuid') || '{}');
+      expect(saved).toEqual(expect.objectContaining({ conversationId: 'conv-new-2', visitorToken: 'tok-new' }));
+    });
+
+    it('keeps the conversation when the reply is for the same one', async () => {
+      await widget.open();
+      await (widget as any).startConversation();
+      await flushPromises();
+      (global.fetch as jest.Mock).mockResolvedValue({
+        ok: true,
+        json: async () => ({ id: 'm3', conversationId: 'conv-vt-1', newConversation: false }),
+      });
+
+      const input = getShadowRoot()?.getElementById('cf-input') as HTMLInputElement;
+      input.value = 'hello again';
+      (getShadowRoot()?.getElementById('cf-send') as HTMLButtonElement).click();
+      await flushPromises();
+
+      expect((widget as any).conversationId).toBe('conv-vt-1');
+      expect((widget as any).visitorToken).toBe('tok-abc123');
+    });
+
     it('sends the token as X-Visitor-Token on the heartbeat call', async () => {
       await widget.open();
       await (widget as any).startConversation(); // the first message does this

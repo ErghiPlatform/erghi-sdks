@@ -5,6 +5,7 @@
 - Fixed: the language is read as a proper BCP 47 tag. A three-letter language such as `fil` was cut to `fi` and got Finnish handling; it is now kept whole and falls back to English.
 - Changed: the widget no longer reads `localStorage['ui-language']` from the host page. That key belongs to the Erghi admin portal, so a customer site using it for its own purpose could change the widget's language. Use the `locale` option, `erghi:locale`, `<html lang>` or the browser language.
 - Changed: when no language is set, every entry of `navigator.languages` is tried before English, not only the first.
+- Fixed: a visitor writing into a conversation that already ended (a close the widget missed, such as a stale tab or an idle auto-close) no longer sees "Message failed to send". The platform starts a new conversation and answers with `newConversation: true`, its `conversationId` and a new `visitorToken`; the widget switches to it, saves the session and reconnects, so replies arrive without a reload. Needs the matching platform release; older platforms keep the previous behaviour.
 - Docs: the README lists all six bundled languages and the plural behaviour.
 
 ## 1.8.0 (2026-12-08)

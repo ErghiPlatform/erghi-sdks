@@ -1217,6 +1217,24 @@ export default class ErghiWidget {
     }
   }
 
+  /**
+   * The server answers a message sent into a conversation that already ended (a close this widget
+   * missed: a stale tab, an idle auto-close) by starting a fresh conversation and returning its id and
+   * visitor token with `newConversation: true`. Switch to it so replies arrive here without a reload.
+   */
+  private async adoptNewConversationIfStarted(saved: Record<string, unknown>): Promise<void> {
+    if ((saved.newConversation ?? saved.NewConversation) !== true) return;
+    const newId = (saved.conversationId ?? saved.ConversationId) as string | undefined;
+    const token = (saved.visitorToken ?? saved.VisitorToken) as string | undefined;
+    if (!newId || !token || newId === this.conversationId) return;
+    this.conversationId = newId;
+    this.visitorToken = token;
+    this.secureContextExpiresAt = 0;
+    this.saveSession();
+    await this.connectRealtime();
+    this.startHeartbeat();
+  }
+
   /** The chat cannot work here (deactivated widget, refused origin): say so and stop accepting input. */
   private blockChat(message: string): void {
     this.chatBlocked = true;
@@ -1289,6 +1307,7 @@ export default class ErghiWidget {
       const serverId = saved.id ?? saved.Id;
       this.replaceTempId(tempId, serverId);
       this.knownMessageIds.add(serverId);
+      await this.adoptNewConversationIfStarted(saved);
       this.afterVisitorSend();
     } catch (err) {
       console.error('[Erghi] Send failed:', err);
