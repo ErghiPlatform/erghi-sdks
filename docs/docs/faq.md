@@ -8,7 +8,7 @@ description: Answers to common setup questions, and how to reach Erghi support.
 
 ## Getting help
 
-Email [hello@erghi.ai](mailto:hello@erghi.ai). There is no status page or help-centre search yet.
+Email [support@erghi.ai](mailto:support@erghi.ai). There is no status page or help-centre search yet.
 
 ## Setup
 
@@ -19,7 +19,7 @@ Email [hello@erghi.ai](mailto:hello@erghi.ai). There is no status page or help-c
 app as well as a password. Save the recovery codes when they are shown. See
 [Quick start](./USER_GUIDE.md#set-up-two-factor-sign-in).
 
-**I lost my phone and have no recovery codes.** Email [hello@erghi.ai](mailto:hello@erghi.ai).
+**I lost my phone and have no recovery codes.** Email [support@erghi.ai](mailto:support@erghi.ai).
 
 **The chat bubble does not appear on my site.** Check that the snippet is the one from the widget's
 **Get Code** (it includes `data-api-url`), that your site's domain is in the widget's allowed domains,

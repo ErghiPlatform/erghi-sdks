@@ -137,7 +137,7 @@ this.chat.createConversation(widgetId, { locale: 'ar' }, identityToken).pipe(
 // Also: attachIdentityToken(id, jwt), clearSecureContext(id).
 ```
 
-Identity token rules (enforced by the server): sign with the workspace widget secret, include `sub`
+Identity token rules (enforced by the server): sign with the workspace widget secret (the whole string as shown, including its `whsec_` prefix), include `sub`
 and `exp`, and set `exp` no more than 24 hours ahead (a longer-lived token is rejected). A stored
 verified identity lapses at the token's `exp`; after that, tools that need `identity.*` stop
 working until your app presents a fresh token.

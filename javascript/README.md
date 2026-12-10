@@ -145,7 +145,7 @@ await client.chat.attachIdentityToken(conv.id, freshIdentityJwt);
 await client.chat.clearSecureContext(conv.id);
 ```
 
-Identity token rules (enforced by the server): sign with the workspace widget secret, include `sub`
+Identity token rules (enforced by the server): sign with the workspace widget secret (the whole string as shown, including its `whsec_` prefix), include `sub`
 and `exp`, and set `exp` no more than 24 hours ahead (a longer-lived token is rejected). A stored
 verified identity lapses at the token's `exp`; after that, tools that need `identity.*` stop
 working until your app presents a fresh token.
@@ -280,9 +280,6 @@ app.post('/webhooks/erghi', express.text({ type: '*/*' }), (req, res) => {
 
 `verifyWebhook(secret, headers, rawBody)` does the same check but throws a typed reason (bad
 signature, stale timestamp) instead of returning a boolean.
-
-`generateIdentityHash` is deprecated: superseded by signed identity tokens (`createIdentityToken`);
-the hash still works for GUID visitor ids. It is kept so existing code compiles.
 
 ## Widgets, knowledge base and webhooks
 

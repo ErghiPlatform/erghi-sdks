@@ -75,6 +75,12 @@ const config: Config = {
           label: 'Docs',
         },
         {
+          type: 'docSidebar',
+          sidebarId: 'helpSidebar',
+          position: 'left',
+          label: 'Help',
+        },
+        {
           href: 'https://erghi.ai',
           label: 'erghi.ai',
           position: 'right',
@@ -111,7 +117,7 @@ const config: Config = {
           title: 'More',
           items: [
             {label: 'erghi.ai', href: 'https://erghi.ai'},
-            {label: 'Contact us', href: 'mailto:hello@erghi.ai'},
+            {label: 'Contact us', href: 'mailto:support@erghi.ai'},
             {label: 'GitHub Issues', href: 'https://github.com/ErghiPlatform/erghi-sdks/issues'},
           ],
         },

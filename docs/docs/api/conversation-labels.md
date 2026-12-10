@@ -39,3 +39,14 @@ does not exist in your workspace is `404`.
 
 - The exact response shape of the add and remove calls, and the scope list an API key needs for the
   per-conversation routes.
+
+## Automatic labels
+
+Checked against `InsightAutoLabelsController` on 2026-12-09. Needs `manage_inbox_settings` (the same-named scope on an API key). The rules say which label the insights sweep adds for each insight category.
+
+| Route | Body | Success | Errors |
+|---|---|---|---|
+| `GET /api/v1/insights/auto-labels` | none | `{ available, plan, requiredPlan, categories, rules }` | |
+| `PUT /api/v1/insights/auto-labels` | `{ rules: [{ category, labelId }] }` | the same object | `403 plan_upgrade_required` (needs Growth or Enterprise); `404 label_not_found`; `409 auto_labels_changed`; `400 validation_failed` for an unknown category |
+
+`PUT` replaces every rule; an empty `rules` list turns automatic labels off. `categories` is `billing`, `account`, `technical`, `complaint`, `product question`, `other`. Saving is recorded in the audit log.
