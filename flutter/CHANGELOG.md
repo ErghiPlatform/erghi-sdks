@@ -1,6 +1,4 @@
-## Unreleased
-
-No version bump here; the maintainer picks the number.
+## 1.5.0 (2026-12-11)
 
 - New: `ErghiException` gains `code` (the server's snake_case code; constants in `ErghiErrorCodes`), `errors`, `extras`, `retryAfter` and a `status` alias, plus `ErghiException.fromResponse` and `ErghiErrorEnvelope.parse`. Reads the new envelope, older shapes, an empty or non-JSON body and the OAuth token shape. Fix: `authenticate()` and the other calls no longer throw a `FormatException` on an empty 401/403 body. A 401 from chat or workspace calls is now an `AuthenticationException` (a subclass of `ErghiException`).
 

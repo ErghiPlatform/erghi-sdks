@@ -1,6 +1,4 @@
-## Unreleased
-
-No version bump here; the maintainer picks the number.
+## 1.10.0 (2026-12-11)
 
 - Change: the widget reads the envelope. An upload failure shows `message` (then `error_description`, then `error`), so an older server that put a code in `error` no longer shows the code; the error `code` falls back to a code-shaped `error`. No behaviour change against the new envelope.
 

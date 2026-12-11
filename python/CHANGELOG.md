@@ -1,6 +1,4 @@
-## Unreleased
-
-No version bump here; the maintainer picks the number.
+## 3.1.0 (2026-12-11)
 
 - New: errors carry the platform's error envelope. `ErghiError` gains `error_code` (the server's snake_case code, constants in `erghi.error_codes`), `errors`, `extras` and a `status` property; `parse_error_envelope` is exported. Reads the new envelope, the older shapes (code in `error`, ProblemDetails, GoTrue, upper-case billing codes), an empty or non-JSON body (status default code) and the OAuth token shape. `RateLimitError.retry_after` reads the body's `retryAfter` before the header. `ValidationError.details` is the envelope's field errors. Existing `code` values are unchanged.
 

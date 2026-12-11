@@ -1,6 +1,4 @@
-## Unreleased
-
-No version bump here; the maintainer picks the number.
+## 4.1.0 (2026-12-11)
 
 - New: `ErghiException` gains `ServerCode` (the server's snake_case code; constants in `ErrorCodes`), `Errors` (per-field messages), `Extras` and a `Status` alias. Reads the new envelope, the older shapes, an empty or non-JSON body (status default code), the OAuth token shape in `ClientCredentialsTokenSource` and `AuthenticateVisitorAsync`, and a 429's `retryAfter` from the body or the `Retry-After` header. `Code` keeps its old values.
 

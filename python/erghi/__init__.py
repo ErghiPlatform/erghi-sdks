@@ -69,7 +69,7 @@ from .types import (
     Workspace,
 )
 
-__version__ = "3.0.0"
+__version__ = "3.1.0"
 from .errors import ApiError
 from .reply_types import (
     AgentHandoff,

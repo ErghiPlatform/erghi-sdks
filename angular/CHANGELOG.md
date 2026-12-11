@@ -1,6 +1,4 @@
-## Unreleased
-
-No version bump here; the maintainer picks the number.
+## 1.3.0 (2026-12-11)
 
 - New: `parseApiError(err)` reads an `HttpErrorResponse` into `{ code, message, status, errors, retryAfter, extras }` (new envelope, older shapes, empty body, OAuth shape). `ErrorCodes` (generated from the platform's `ApiErrorCodes.cs`) and `ApiError.code` / `retryAfter` are exported. The error interceptor logs the envelope's code and sentence.
 
