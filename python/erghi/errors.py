@@ -121,7 +121,11 @@ def parse_error_envelope(
     description = _text(d.get("error_description"))
 
     code = _text(d.get("code"))
-    if code is None and body_error and (_MACHINE_LOWER.match(body_error) or _MACHINE_UPPER.match(body_error)):
+    if (
+        code is None
+        and body_error
+        and (_MACHINE_LOWER.match(body_error) or _MACHINE_UPPER.match(body_error))
+    ):
         code = body_error
     code = code.lower() if code else None
     if code is None or not _MACHINE_LOWER.match(code):
@@ -166,7 +170,9 @@ def parse_error_envelope(
         except ValueError:
             retry_after = None
 
-    return ErrorEnvelope(code=code, message=message, errors=errors, retry_after=retry_after, extras=extras)
+    return ErrorEnvelope(
+        code=code, message=message, errors=errors, retry_after=retry_after, extras=extras
+    )
 
 
 class AuthenticationError(ErghiError):

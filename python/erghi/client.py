@@ -298,9 +298,15 @@ class ErghiClient:
         elif status_code == 404:
             result = NotFoundError(message)
         elif status_code == 429:
-            result = RateLimitError(message, envelope.retry_after if envelope.retry_after is not None else 60)
+            result = RateLimitError(
+                message, envelope.retry_after if envelope.retry_after is not None else 60
+            )
         else:
-            reason = data.get("reason") if isinstance(data, dict) and isinstance(data.get("reason"), str) else None
+            reason = (
+                data.get("reason")
+                if isinstance(data, dict) and isinstance(data.get("reason"), str)
+                else None
+            )
             # Keep the whole body so the server's machine code (``details["code"]``, for example
             # ``offer_taken`` or ``private_reply_used``) is not lost; ``error_code`` carries it too.
             result = ApiError(
