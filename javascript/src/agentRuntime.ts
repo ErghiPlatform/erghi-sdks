@@ -15,7 +15,7 @@
 import axios from 'axios';
 import EventEmitter from 'eventemitter3';
 import * as signalR from '@microsoft/signalr';
-import { AuthenticationError } from './errors';
+import { authenticationErrorFrom } from './errors';
 import type { AgentReply, AgentRuntimeResult, TurnRequest } from './replyEngineTypes';
 
 /** The slice of `signalR.HubConnection` this client uses; a fake can stand in for tests. */
@@ -83,7 +83,7 @@ export function clientCredentialsTokenFactory(
       expiresAt = Date.now() + Math.max(0, lifetime - 60) * 1000;
       return token;
     } catch (error: any) {
-      throw new AuthenticationError(error.response?.data?.message || 'Failed to authenticate');
+      throw authenticationErrorFrom(error, 'Failed to authenticate');
     }
   };
 }

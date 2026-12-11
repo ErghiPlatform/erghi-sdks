@@ -18,11 +18,13 @@ from .errors import (
     ApiError,
     AuthenticationError,
     ErghiError,
+    ErrorEnvelope,
     HubException,
     NetworkError,
     NotFoundError,
     RateLimitError,
     ValidationError,
+    parse_error_envelope,
 )
 from .resources.auth import AuthResource
 from .resources.chat import ChatResource
@@ -53,6 +55,15 @@ _HUB_EVENT_MAP = {
 
 
 PRODUCTION_API_URL = "https://api.erghi.ai"
+
+
+def _envelope_of(error: httpx.HTTPStatusError) -> ErrorEnvelope:
+    """The parsed error body of a failed response (never raises; an empty body gets the status default)."""
+    try:
+        data: Any = error.response.json()
+    except ValueError:
+        data = None
+    return parse_error_envelope(error.response.status_code, data, error.response.headers)
 
 
 def _ws_scheme(url: str) -> str:
@@ -178,11 +189,11 @@ class ErghiClient:
                 self.set_access_token(token)
                 return token
         except httpx.HTTPStatusError as e:
-            try:
-                msg = e.response.json().get("message", str(e))
-            except (ValueError, AttributeError):
-                msg = str(e)
-            raise AuthenticationError(f"Failed to authenticate: {msg}")
+            # The token endpoint keeps RFC 6749: ``error`` is the OAuth code, ``error_description`` its text.
+            envelope = _envelope_of(e)
+            err = AuthenticationError(f"Failed to authenticate: {envelope.message}")
+            err.apply_envelope(envelope)
+            raise err
         except (httpx.HTTPError, KeyError, TypeError, ValueError) as e:
             raise AuthenticationError(f"Failed to authenticate: {e!s}")
 
@@ -204,11 +215,10 @@ class ErghiClient:
                 self.visitor_id = str(data.get("visitorId", data.get("VisitorId")))
                 return self.visitor_id
         except httpx.HTTPStatusError as e:
-            try:
-                msg = e.response.json().get("error", str(e))
-            except (ValueError, AttributeError):
-                msg = str(e)
-            raise AuthenticationError(f"Failed to authenticate visitor: {msg}")
+            envelope = _envelope_of(e)
+            err = AuthenticationError(f"Failed to authenticate visitor: {envelope.message}")
+            err.apply_envelope(envelope)
+            raise err
         except (httpx.HTTPError, KeyError, TypeError, ValueError) as e:
             raise AuthenticationError(f"Failed to authenticate visitor: {e!s}")
 
@@ -263,53 +273,51 @@ class ErghiClient:
             raise NetworkError(f"Network request failed: {e!s}", details=str(e))
 
     def _handle_error(self, error: httpx.HTTPStatusError) -> ErghiError:
-        """Handle HTTP errors"""
-        response = error.response
+        """Turn an HTTP error response into the matching ``ErghiError``.
 
+        Reads the platform's error envelope (``{error, message, code, errors?, ...}``) and the older shapes
+        (see :func:`erghi.errors.parse_error_envelope`), so the same code works against the current server and
+        the one before it. An empty or non-JSON body gets the status default code.
+        """
+        response = error.response
         try:
-            data = response.json()
-            # Erghi APIs put human text in "error"/"message"; the auth server
-            # (GoTrue) uses "msg" or "error_description".
-            message = next(
-                (
-                    data[key]
-                    for key in ("message", "error", "msg", "error_description")
-                    if isinstance(data.get(key), str)
-                ),
-                str(error),
-            )
-            details = data.get("errors")
-            error_code = data.get("code") if isinstance(data.get("code"), str) else None
-            reason = data.get("reason") if isinstance(data.get("reason"), str) else None
-            body: Any = data
-        except (ValueError, AttributeError):
+            data: Any = response.json()
+        except ValueError:
+            data = None
+        envelope = parse_error_envelope(response.status_code, data, response.headers)
+        message = envelope.message
+        if message == f"HTTP {response.status_code}":
             message = str(error)
-            details = None
-            error_code = None
-            reason = None
-            body = None
 
         status_code = response.status_code
-
+        result: ErghiError
         if status_code == 400:
-            return ValidationError(message, details)
+            result = ValidationError(message, envelope.errors)
         elif status_code == 401:
-            return AuthenticationError(message)
+            result = AuthenticationError(message)
         elif status_code == 404:
-            return NotFoundError(message)
+            result = NotFoundError(message)
         elif status_code == 429:
-            retry_after = int(response.headers.get("Retry-After", "60"))
-            return RateLimitError(message, retry_after)
+            result = RateLimitError(
+                message, envelope.retry_after if envelope.retry_after is not None else 60
+            )
         else:
+            reason = (
+                data.get("reason")
+                if isinstance(data, dict) and isinstance(data.get("reason"), str)
+                else None
+            )
             # Keep the whole body so the server's machine code (``details["code"]``, for example
             # ``offer_taken`` or ``private_reply_used``) is not lost; ``error_code`` carries it too.
-            return ApiError(
+            result = ApiError(
                 message,
                 status_code,
-                body if body is not None else details,
-                error_code,
+                data if data is not None else envelope.errors,
+                envelope.code,
                 reason,
             )
+        result.apply_envelope(envelope)
+        return result
 
     def set_access_token(self, token: str) -> None:
         """Set access token"""

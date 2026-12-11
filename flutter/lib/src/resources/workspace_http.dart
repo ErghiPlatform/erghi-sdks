@@ -54,22 +54,8 @@ class WorkspaceHttp {
         return decoded;
       }
 
-      final message = (decoded is Map
-              ? (decoded['message'] ?? decoded['error'])
-              : null) as String? ??
-          'Request failed (${response.statusCode})';
-      switch (response.statusCode) {
-        case 400:
-          throw ValidationException(message, statusCode: 400, details: decoded);
-        case 401:
-          throw AuthenticationException(message,
-              statusCode: 401, details: decoded);
-        case 404:
-          throw NotFoundException(message, statusCode: 404, details: decoded);
-        default:
-          throw ErghiException(message,
-              statusCode: response.statusCode, details: decoded);
-      }
+      throw ErghiException.fromResponse(response.statusCode, text,
+          headers: response.headers);
     } catch (e) {
       if (e is ErghiException) rethrow;
       throw NetworkException('Network error: $e');

@@ -3,6 +3,7 @@ import { inject } from '@angular/core';
 import { Observable, throwError } from 'rxjs';
 import { catchError, switchMap } from 'rxjs/operators';
 import { AuthService } from '../services/auth.service';
+import { parseApiError } from '../models/api-error';
 
 export const errorInterceptor: HttpInterceptorFn = (
   req: HttpRequest<unknown>,
@@ -41,7 +42,8 @@ export const errorInterceptor: HttpInterceptorFn = (
         errorMessage = `Error: ${error.error.message}`;
       } else {
         // Server-side error
-        errorMessage = error.error?.message || `Error Code: ${error.status}\nMessage: ${error.message}`;
+        const parsed = parseApiError(error);
+        errorMessage = `${parsed.code}: ${parsed.message}`;
       }
 
       console.error('HTTP Error:', errorMessage);

@@ -48,7 +48,7 @@ public sealed class InsightsResource
     {
         var response = await _http.GetAsync("/api/v1/insights/export.csv" + Query(filter, null, null), ct);
         var body = await response.Content.ReadAsStringAsync(ct);
-        if (!response.IsSuccessStatusCode) ThrowForStatus(response.StatusCode, body);
+        if (!response.IsSuccessStatusCode) ThrowForStatus(response, body);
         return body;
     }
 
@@ -88,36 +88,10 @@ public sealed class InsightsResource
                 ?? throw new ErghiException("Empty response body", "EMPTY_RESPONSE");
         }
 
-        ThrowForStatus(response.StatusCode, body);
+        ThrowForStatus(response, body);
         throw new ErghiException($"HTTP {(int)response.StatusCode}", "HTTP_ERROR");
     }
 
-    private static void ThrowForStatus(System.Net.HttpStatusCode status, string body)
-    {
-        var code = (int)status;
-        var msg = TryGetMessage(body) ?? $"HTTP {code}";
-        throw code switch
-        {
-            401 => new AuthenticationException(msg),
-            400 => new ValidationException(msg, body),
-            404 => new NotFoundException(msg),
-            429 => new RateLimitException(msg),
-            _ => new ErghiException(msg, "HTTP_ERROR", code),
-        };
-    }
-
-    private static string? TryGetMessage(string body)
-    {
-        try
-        {
-            using var doc = JsonDocument.Parse(body);
-            foreach (var key in new[] { "message", "error" })
-            {
-                if (doc.RootElement.TryGetProperty(key, out var prop) && prop.ValueKind == JsonValueKind.String)
-                    return prop.GetString();
-            }
-        }
-        catch { }
-        return null;
-    }
+    private static void ThrowForStatus(HttpResponseMessage response, string body) =>
+        throw ErrorFactory.From((int)response.StatusCode, body, response.Headers);
 }

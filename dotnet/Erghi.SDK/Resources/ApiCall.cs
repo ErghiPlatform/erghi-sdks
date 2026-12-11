@@ -18,7 +18,7 @@ internal static class ApiCall
     {
         var response = await SendRawAsync(http, method, path, body, ct);
         var text = await response.Content.ReadAsStringAsync(ct);
-        ThrowIfError(response.StatusCode, text, serverCodes);
+        ThrowIfError(response, text, serverCodes);
         return JsonSerializer.Deserialize<T>(text, Json)
             ?? throw new ErghiException("Empty response body", "EMPTY_RESPONSE");
     }
@@ -28,7 +28,7 @@ internal static class ApiCall
     {
         var response = await SendRawAsync(http, method, path, body, ct);
         var text = await response.Content.ReadAsStringAsync(ct);
-        ThrowIfError(response.StatusCode, text, serverCodes);
+        ThrowIfError(response, text, serverCodes);
     }
 
     private static Task<HttpResponseMessage> SendRawAsync(
@@ -44,7 +44,7 @@ internal static class ApiCall
     {
         var response = await SendRawAsync(http, HttpMethod.Get, path, null, ct);
         var text = await response.Content.ReadAsStringAsync(ct);
-        ThrowIfError(response.StatusCode, text);
+        ThrowIfError(response, text);
         return text;
     }
 
@@ -67,39 +67,11 @@ internal static class ApiCall
         return parts.Count == 0 ? "" : "?" + string.Join('&', parts);
     }
 
-    private static void ThrowIfError(HttpStatusCode status, string body, bool serverCodes = false)
+    private static void ThrowIfError(HttpResponseMessage response, string body, bool serverCodes = false)
     {
-        var code = (int)status;
+        var code = (int)response.StatusCode;
         if (code is >= 200 and < 300) return;
-        var msg = TryGetMessage(body) ?? $"HTTP {code}";
-        var serverCode = TryGetString(body, "code");
         // Reply-engine calls: 403/409/... carry the platform's machine code (turn_closed, human_engaged, ...).
-        if (serverCodes && code is not (401 or 404 or 429 or 400))
-            throw new ErghiApiException(msg, serverCode ?? "HTTP_ERROR", code, TryGetString(body, "reason"), body) { ServerCode = serverCode };
-        throw code switch
-        {
-            401 => new AuthenticationException(msg) { ServerCode = serverCode },
-            400 => new ValidationException(msg, body) { ServerCode = serverCode },
-            404 => new NotFoundException(msg) { ServerCode = serverCode },
-            429 => new RateLimitException(msg) { ServerCode = serverCode },
-            _ => new ErghiException(msg, "HTTP_ERROR", code, body) { ServerCode = serverCode },
-        };
-    }
-
-    private static string? TryGetMessage(string body) => TryGetString(body, "message", "error");
-
-    private static string? TryGetString(string body, params string[] keys)
-    {
-        try
-        {
-            using var doc = JsonDocument.Parse(body);
-            foreach (var key in keys)
-            {
-                if (doc.RootElement.TryGetProperty(key, out var prop) && prop.ValueKind == JsonValueKind.String)
-                    return prop.GetString();
-            }
-        }
-        catch { }
-        return null;
+        throw ErrorFactory.From(code, body, response.Headers, serverCodes);
     }
 }

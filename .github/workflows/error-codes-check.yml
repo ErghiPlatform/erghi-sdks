@@ -1,0 +1,26 @@
+name: Error codes drift check
+
+# Fails if the generated error-code constants in each SDK differ from scripts/error-codes.json.
+# After the platform changes ApiErrorCodes.cs: node scripts/generate-error-codes.mjs --sync <path to ApiErrorCodes.cs>
+# (see the script header), then regenerate. Never reads or writes a version field.
+
+on:
+  pull_request:
+    paths:
+      - 'scripts/error-codes.json'
+      - 'scripts/generate-error-codes.mjs'
+      - 'dotnet/Erghi.SDK/Errors/ErrorCodes.cs'
+      - 'python/erghi/error_codes.py'
+      - 'javascript/src/errorCodes.ts'
+      - 'angular/src/lib/models/error-codes.ts'
+      - 'flutter/lib/src/exceptions/error_codes.dart'
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/generate-error-codes.mjs --check

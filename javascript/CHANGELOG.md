@@ -1,3 +1,7 @@
+## 3.1.0 (2026-12-11)
+
+- New: errors carry the platform's error envelope. `ErghiError` gains `errorCode` (the server's snake_case `code`, see the generated `ErrorCodes`), `errors` (per-field messages), `extras` (`limit`, `maxBytes`, `humanName`, ...) and a `status` alias; `parseErrorEnvelope` is exported. Reads the new envelope, the older shapes (`{ error: '<code>', message }`, ProblemDetails, GoTrue, upper-case billing codes), an empty or non-JSON body (status default code) and the OAuth token shape (`error` is the OAuth code, `error_description` the message). A 429 uses the body's `retryAfter` before the `Retry-After` header. `code` keeps its old values (`AUTH_ERROR`, `NOT_FOUND`, ...); moving it to the server code would be a major bump.
+
 ## 3.0.0 (2026-12-08)
 
 BREAKING: the default `apiUrl` is now `https://api.erghi.ai` (it was `http://localhost:5000`), and the real-time hub URL `wsUrl` is derived from `apiUrl` (it was `ws://localhost:5002`). Code that relied on the implicit localhost default must now pass `apiUrl: 'http://localhost:5000'` (and `wsUrl`) explicitly. A trailing slash on either URL is trimmed. Code that already set `apiUrl` is unaffected, except that `wsUrl` now follows `apiUrl` when you do not set it.

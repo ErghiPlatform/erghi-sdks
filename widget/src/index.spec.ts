@@ -1162,6 +1162,34 @@ describe('ErghiWidget', () => {
       expect(posts('/messages').some((c: unknown[]) => String((c[1] as RequestInit).body).includes('plain text after failure'))).toBe(true);
     });
 
+    it('a rejected upload shows the envelope sentence (message), not the code an older server put in error', async () => {
+      (global.fetch as jest.Mock).mockImplementation(async (url: string) => {
+        if (String(url).includes('/attachments')) {
+          return {
+            ok: false,
+            status: 413,
+            json: async () => ({ error: 'That file is too large. Attachments can be up to 25 MB.', message: 'That file is too large. Attachments can be up to 25 MB.', code: 'file_too_large', maxBytes: 26214400 }),
+          };
+        }
+        return { ok: true, json: async () => ({ id: 'srv-1', messages: [], active: true }) };
+      });
+      pick(new File(['x'], 'big.pdf', { type: 'application/pdf' }));
+      await send('with big pdf');
+      expect(root().querySelector('.msg.system:last-child')?.textContent).toContain('That file is too large.');
+
+      (global.fetch as jest.Mock).mockImplementation(async (url: string) => {
+        if (String(url).includes('/attachments')) {
+          return { ok: false, status: 400, json: async () => ({ error: 'file_too_large', message: 'File is too large.' }) };
+        }
+        return { ok: true, json: async () => ({ id: 'srv-1', messages: [], active: true }) };
+      });
+      pick(new File(['x'], 'big2.pdf', { type: 'application/pdf' }));
+      await send('with big pdf again');
+      const text = root().querySelector('.msg.system:last-child')?.textContent ?? '';
+      expect(text).toContain('File is too large.');
+      expect(text).not.toContain('file_too_large');
+    });
+
     it('a rate-limited upload (429) keeps the file so Retry uploads it again', async () => {
       let uploads = 0;
       (global.fetch as jest.Mock).mockImplementation(async (url: string) => {
@@ -1847,6 +1875,20 @@ describe('ErghiWidget', () => {
       (global.fetch as jest.Mock).mockResolvedValue({ ok: false, status: 429, json: async () => ({}) });
       await say('again');
       expect(sysText()).toContain('too fast');
+    });
+
+    it('reads the code from an older server that put it in error, and from the envelope code field', async () => {
+      await widget.open();
+      await say('hi');
+      (global.fetch as jest.Mock).mockResolvedValue({ ok: false, status: 400, json: async () => ({ error: 'message_too_long', message: 'Too long.' }) });
+      await say('old shape');
+      expect(sysText()).toContain('too long');
+      (global.fetch as jest.Mock).mockResolvedValue({
+        ok: false, status: 400,
+        json: async () => ({ error: 'Message is too long.', message: 'Message is too long.', code: 'message_too_long' }),
+      });
+      await say('new shape');
+      expect(sysText()).toContain('too long');
     });
 
     it('a message over 4000 characters is refused locally', async () => {

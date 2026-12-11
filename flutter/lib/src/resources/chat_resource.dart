@@ -81,12 +81,8 @@ class ChatResource {
       } else if (response.statusCode == 404) {
         throw NotFoundException('Conversation not found');
       } else {
-        final error = jsonDecode(response.body);
-        throw ErghiException(
-          error['message'] ?? 'Failed to get conversation',
-          statusCode: response.statusCode,
-          details: error,
-        );
+        throw ErghiException.fromResponse(response.statusCode, response.body,
+            headers: response.headers, fallbackMessage: 'Failed to get conversation');
       }
     } catch (e) {
       if (e is ErghiException) rethrow;
@@ -116,12 +112,8 @@ class ChatResource {
           (json) => Conversation.fromJson(json as Map<String, dynamic>),
         );
       }
-      final error = jsonDecode(response.body);
-      throw ErghiException(
-        error['message'] ?? error['error'] ?? 'Failed to list conversations',
-        statusCode: response.statusCode,
-        details: error,
-      );
+      throw ErghiException.fromResponse(response.statusCode, response.body,
+          headers: response.headers, fallbackMessage: 'Failed to list conversations');
     } catch (e) {
       if (e is ErghiException) rethrow;
       throw NetworkException('Network error: $e');
@@ -142,12 +134,8 @@ class ChatResource {
         throw NotFoundException('Conversation not found');
       }
       if (response.statusCode >= 300) {
-        final error = response.body.isEmpty ? <String, dynamic>{} : jsonDecode(response.body);
-        throw ErghiException(
-          error['message'] ?? error['error'] ?? 'Failed to close conversation',
-          statusCode: response.statusCode,
-          details: error,
-        );
+        throw ErghiException.fromResponse(response.statusCode, response.body,
+            headers: response.headers, fallbackMessage: 'Failed to close conversation');
       }
     } catch (e) {
       if (e is ErghiException) rethrow;
@@ -190,12 +178,8 @@ class ChatResource {
         }
         return conversation;
       } else {
-        final error = jsonDecode(response.body);
-        throw ErghiException(
-          error['message'] ?? 'Failed to create conversation',
-          statusCode: response.statusCode,
-          details: error,
-        );
+        throw ErghiException.fromResponse(response.statusCode, response.body,
+            headers: response.headers, fallbackMessage: 'Failed to create conversation');
       }
     } catch (e) {
       if (e is ErghiException) rethrow;
@@ -228,12 +212,8 @@ class ChatResource {
           (json) => Message.fromJson(json as Map<String, dynamic>),
         );
       } else {
-        final error = jsonDecode(response.body);
-        throw ErghiException(
-          error['message'] ?? 'Failed to get messages',
-          statusCode: response.statusCode,
-          details: error,
-        );
+        throw ErghiException.fromResponse(response.statusCode, response.body,
+            headers: response.headers, fallbackMessage: 'Failed to get messages');
       }
     } catch (e) {
       if (e is ErghiException) rethrow;
@@ -262,12 +242,8 @@ class ChatResource {
         final data = jsonDecode(response.body);
         return Message.fromJson(data);
       } else {
-        final error = jsonDecode(response.body);
-        throw ErghiException(
-          error['message'] ?? 'Failed to send message',
-          statusCode: response.statusCode,
-          details: error,
-        );
+        throw ErghiException.fromResponse(response.statusCode, response.body,
+            headers: response.headers, fallbackMessage: 'Failed to send message');
       }
     } catch (e) {
       if (e is ErghiException) rethrow;

@@ -1,3 +1,7 @@
+## 1.10.0 (2026-12-11)
+
+- Change: the widget reads the envelope. An upload failure shows `message` (then `error_description`, then `error`), so an older server that put a code in `error` no longer shows the code; the error `code` falls back to a code-shaped `error`. No behaviour change against the new envelope.
+
 ## 1.9.0 (2026-12-10)
 
 - Fixed: counts are worded with each language's real plural rules (`Intl.PluralRules`). The "this chat will close in N minutes" notices said "N min" in every language; Arabic now reads دقيقة واحدة, دقيقتين, 3 دقائق, 11 دقيقة, and English, Spanish, German, French and Dutch use the singular and plural of "minute". Plural variants are keys like `widget.inactivity.warning.few`; a server translation of the plain key still overrides them.

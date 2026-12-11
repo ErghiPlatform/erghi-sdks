@@ -154,8 +154,9 @@ public sealed class ErghiClient : IAsyncDisposable
 
         if (!response.IsSuccessStatusCode)
         {
-            var err = await response.Content.ReadAsStringAsync(ct);
-            throw new AuthenticationException($"Failed to authenticate visitor: {err}");
+            var err = ErrorFactory.From((int)response.StatusCode, await response.Content.ReadAsStringAsync(ct), response.Headers);
+            throw new AuthenticationException($"Failed to authenticate visitor: {err.Message}")
+            { ServerCode = err.ServerCode, Errors = err.Errors, Extras = err.Extras };
         }
 
         var data = await response.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>(cancellationToken: ct);

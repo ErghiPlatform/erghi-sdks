@@ -1,5 +1,9 @@
 ## Unreleased
 
+No change. The React package has no HTTP code of its own; errors come from `@erghi-ai/sdk`, which now exposes `errorCode`, `errors` and `extras` (see its changelog).
+
+## Unreleased
+
 - No code change. `@erghi-ai/sdk` 2.2.0 widens the `Conversation`/`Message` types to the PascalCase values the API sends and routes API-key conversation calls to the key-scoped endpoints; the hooks inherit both.
 
 - Gap, not implemented (maintenance tier): the inbox and contacts API (labels, notes, saved replies, contacts, notifications). Use the JavaScript SDK from your server. Recorded in `parity.json`.

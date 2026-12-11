@@ -2,15 +2,20 @@
 
 from __future__ import annotations
 
+from . import error_codes
 from .client import ErghiClient
 from .errors import (
+    STATUS_DEFAULT_CODES,
     AuthenticationError,
     ErghiError,
+    ErrorEnvelope,
     HubException,
     NetworkError,
     NotFoundError,
     RateLimitError,
     ValidationError,
+    default_code_for_status,
+    parse_error_envelope,
 )
 from .hmac import create_identity_token, generate_identity_hash, verify_webhook_signature
 from .types import (
@@ -64,7 +69,7 @@ from .types import (
     Workspace,
 )
 
-__version__ = "3.0.0"
+__version__ = "3.1.0"
 from .errors import ApiError
 from .reply_types import (
     AgentHandoff,
@@ -94,6 +99,7 @@ from .webhooks import (
 )
 
 __all__ = [
+    "STATUS_DEFAULT_CODES",
     "AgentHandoff",
     "AgentProfile",
     "AgentReply",
@@ -123,6 +129,7 @@ __all__ = [
     "ConversationPage",
     "ErghiClient",
     "ErghiError",
+    "ErrorEnvelope",
     "HubException",
     "InsightConversation",
     "InsightCount",
@@ -168,8 +175,11 @@ __all__ = [
     "WorkforceSettings",
     "Workspace",
     "create_identity_token",
+    "default_code_for_status",
+    "error_codes",
     "generate_identity_hash",
     "is_valid_webhook",
+    "parse_error_envelope",
     "parse_turn_webhook",
     "sign_webhook",
     "verify_webhook",

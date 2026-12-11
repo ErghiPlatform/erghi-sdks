@@ -53,7 +53,12 @@ internal sealed class ClientCredentialsTokenSource
         var response = await client.PostAsJsonAsync(_apiUrl + "/api/v1/auth/token",
             new { grant_type = "client_credentials", client_id = _clientId, client_secret = _clientSecret }, ct);
         if (!response.IsSuccessStatusCode)
-            throw new AuthenticationException($"Failed to authenticate: {await response.Content.ReadAsStringAsync(ct)}");
+        {
+            // The token endpoint keeps RFC 6749: ServerCode is the OAuth code (invalid_client, invalid_scope, ...).
+            var auth = ErrorFactory.From(401, await response.Content.ReadAsStringAsync(ct), response.Headers);
+            throw new AuthenticationException($"Failed to authenticate: {auth.Message}")
+            { ServerCode = auth.ServerCode, Errors = auth.Errors, Extras = auth.Extras };
+        }
 
         var data = await response.Content.ReadFromJsonAsync<Dto>(cancellationToken: ct);
         if (string.IsNullOrEmpty(data?.access_token)) throw new AuthenticationException("Token response was empty.");

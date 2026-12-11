@@ -1,3 +1,7 @@
+## 1.5.0 (2026-12-11)
+
+- New: `ErghiException` gains `code` (the server's snake_case code; constants in `ErghiErrorCodes`), `errors`, `extras`, `retryAfter` and a `status` alias, plus `ErghiException.fromResponse` and `ErghiErrorEnvelope.parse`. Reads the new envelope, older shapes, an empty or non-JSON body and the OAuth token shape. Fix: `authenticate()` and the other calls no longer throw a `FormatException` on an empty 401/403 body. A 401 from chat or workspace calls is now an `AuthenticationException` (a subclass of `ErghiException`).
+
 ## 1.4.0 (2026-12-08)
 
 - Fix: a visitor client now works. `chat.createConversation()` keeps the per-conversation `visitorToken` the platform returns (new `Conversation.visitorToken`, never written by `toJson`) and sends it as `X-Visitor-Token` on every later call for that conversation (get, messages, send). Before this, every call after creation answered 401 "A valid visitor token is required for this conversation". To resume after a restart, store the token and call `client.chat.setVisitorToken(conversationId, token)`; `visitorToken(conversationId)` and `clearVisitorToken` are also available. A client that holds a conversation's token acts as that visitor; a client with only a client id and secret keeps using the agent routes.
