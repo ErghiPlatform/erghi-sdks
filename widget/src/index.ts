@@ -803,7 +803,7 @@ export default class ErghiWidget {
           </span>
         </div>
         <div class="composer">
-          <input type="file" id="cf-file" accept="image/jpeg,image/png,image/gif,image/webp,.jpg,.jpeg,.png,.gif,.webp,.pdf,.txt" hidden />
+          <input type="file" id="cf-file" accept="${ATTACHMENT_ACCEPT}" hidden />
           <button type="button" class="attach-btn" id="cf-attach" title="${escapeHtml(this.tr('widget.attach.hint', 'One file per message'))}" aria-label="${escapeHtml(this.tr('widget.aria.attach', 'Attach file'))}">📎</button>
           <input type="text" id="cf-input" aria-label="${escapeHtml(this.tr('widget.aria.input', 'Type a message'))}" placeholder="${escapeHtml(this.tr('widget.input.placeholder', 'Type a message…'))}" autocomplete="off" maxlength="4000" />
           <button type="button" class="voice-cancel-btn" id="cf-mic-cancel" hidden aria-label="${escapeHtml(this.tr('widget.aria.micCancel', 'Cancel recording'))}">&times;</button>
@@ -1278,7 +1278,7 @@ export default class ErghiWidget {
       let attachments: Array<{ id: string; filename: string; contentType: string; size: number; url: string }> | undefined;
       if (file) {
         const fd = new FormData();
-        fd.append('file', file);
+        fd.append('file', withKnownType(file), file.name);
         const up = await fetch(
           `${this.config.apiUrl}/api/conversations/${this.conversationId}/attachments`,
           { method: 'POST', headers: this.visitorHeaders(), body: fd }
@@ -2472,6 +2472,36 @@ type PublicWidgetConfig = Partial<Record<
 /** m:ss for the recording timer. */
 /** Upload statuses that mean "this file will never be accepted", as opposed to "try again". */
 const FILE_REJECTED_STATUSES = new Set([400, 413, 415, 422]);
+
+/** The files the platform accepts from a visitor, by extension. Types it refuses (HEIC, .doc, .xls,
+ * SVG, archives) are left out, so nobody picks a file only to be told no after the upload. */
+const ATTACHMENT_TYPES: Readonly<Record<string, string>> = {
+  jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', gif: 'image/gif', webp: 'image/webp',
+  mp3: 'audio/mpeg', m4a: 'audio/mp4', ogg: 'audio/ogg', oga: 'audio/ogg', opus: 'audio/ogg',
+  aac: 'audio/aac', wav: 'audio/wav', flac: 'audio/flac', amr: 'audio/amr',
+  mp4: 'video/mp4', mov: 'video/quicktime', webm: 'video/webm',
+  pdf: 'application/pdf',
+  docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  txt: 'text/plain', csv: 'text/csv',
+};
+
+/** Types first (phones choose camera, gallery or files by them), then extensions (for files the
+ * device has no type for). */
+export const ATTACHMENT_ACCEPT = [
+  ...new Set(Object.values(ATTACHMENT_TYPES)),
+  ...Object.keys(ATTACHMENT_TYPES).map((ext) => `.${ext}`),
+].join(',');
+
+/** The platform decides by the declared type, and a device without the matching app often gives a
+ * file none, or its own name for it. Uses the extension's type then; the platform still checks the
+ * content against it. */
+export function withKnownType(file: File): File {
+  const known = ATTACHMENT_TYPES[file.name.split('.').pop()?.toLowerCase() ?? ''];
+  if (!known || Object.values(ATTACHMENT_TYPES).includes(file.type) || file.type === 'audio/webm') return file;
+  return new File([file], file.name, { type: known, lastModified: file.lastModified });
+}
 
 /** A message's text with a "📎 name" line per attached file, so a visitor who sent a file with
  * their text can see it went. A file sent alone is stored as "[name]", shown as just its line. */
