@@ -1134,6 +1134,25 @@ describe('ErghiWidget', () => {
       expect((widget as any).pendingFile).toBeNull();
     });
 
+    it('offers the voice, video and Office files the platform accepts, and none it refuses', () => {
+      const accept = (root().getElementById('cf-file') as HTMLInputElement).accept.split(',');
+      expect(accept).toEqual(expect.arrayContaining([
+        'image/jpeg', 'video/mp4', 'video/quicktime', '.mp3', '.m4a', '.ogg', '.mp4', '.mov',
+        '.pdf', '.docx', '.xlsx', '.pptx', '.txt', '.csv',
+      ]));
+      for (const refused of ['.heic', '.doc', '.xls', '.svg', '.zip', 'image/*', 'audio/*', 'video/*']) {
+        expect(accept).not.toContain(refused);
+      }
+    });
+
+    it('uploads a file the device has no type for under the type of its extension', async () => {
+      pick(new File(['PK'], 'Prices.DOCX', { type: '' }));
+      await send('');
+      const sent = ((posts('/attachments')[0][1] as RequestInit).body as FormData).get('file') as File;
+      expect(sent.type).toBe('application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+      expect(sent.name).toBe('Prices.DOCX');
+    });
+
     it('a second pick replaces the first: only one file is attached', () => {
       pick(new File(['x'], 'a.txt', { type: 'text/plain' }));
       pick(new File(['y'], 'b.txt', { type: 'text/plain' }));

@@ -1,6 +1,6 @@
 {
   "name": "@erghi-ai/widget",
-  "version": "1.10.0",
+  "version": "1.11.0",
   "description": "Official embeddable chat widget for the Erghi customer-support platform — vanilla JS, no dependencies",
   "main": "dist/widget.js",
   "types": "dist/index.d.ts",
@@ -40,6 +40,7 @@
     "jest": "^29.7.0",
     "jest-environment-jsdom": "^29.7.0",
     "style-loader": "^4.0.0",
+    "terser-webpack-plugin": "^5.6.1",
     "ts-jest": "^29.2.5",
     "ts-loader": "^9.5.1",
     "typescript": "^5.7.2",
