@@ -19,8 +19,8 @@ Connect a WhatsApp Business phone number to answer WhatsApp messages from the in
 permanent access token and the phone number ID from your Meta Business dashboard.
 
 **Connect with Facebook.** Log in to Facebook, choose or create your WhatsApp Business Account and
-phone number, and Erghi does the rest. No access token needed. This option opens to all businesses
-once Meta finishes reviewing our app; until then, use your own Cloud API details.
+phone number, and Erghi does the rest. No access token needed. Meta approved Erghi's app for this in
+December 2026, so any business can use it.
 
 Things to know:
 
@@ -72,7 +72,8 @@ You can also set a maximum number of public replies per hour, the sites replies 
 automatic hiding of spam, scams and abuse. **Comments** in the sidebar shows the comment
 queue, and **Reports → Social** shows how it's going.
 
-Connecting Facebook and Instagram opens to all businesses once Meta finishes reviewing our app.
+Connecting Facebook and Instagram is not open to every business yet: it needs a separate Meta review
+of our app. Meta's December 2026 approval covers WhatsApp only.
 
 ## Slack notifications
 

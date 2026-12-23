@@ -11,7 +11,8 @@ Instagram professional accounts into Erghi. Messages are conversations like any 
 Comments appear under **Comments** in the sidebar (shown to people with the *view conversations* or
 *Moderate Social Comments* permission).
 
-Connecting Facebook and Instagram opens to all businesses once Meta approves Erghi's app. See
+Connecting Facebook and Instagram is not open to every business yet: it needs a separate Meta review
+of Erghi's app. See
 [Set up a channel](./channel-setup.md#facebook-and-instagram).
 
 ## What happens to a comment

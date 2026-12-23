@@ -65,4 +65,4 @@ Reports for these are on the [Reports API](./reports.md#social-reports).
 
 - WhatsApp message templates and the 24-hour reply window routes, the provider webhook receivers (signature-checked, not for customers to call), and Meta data-deletion callbacks.
 - The shape of each status response beyond the fields named here.
-- Whether Facebook, Instagram and comments are open to every customer: Meta's review was submitted on 2026-12-01 and its outcome is not in the code.
+- Whether Facebook, Instagram and comments are open to every customer: Meta's December 2026 approval covers WhatsApp only, so Facebook and Instagram still need their own review.

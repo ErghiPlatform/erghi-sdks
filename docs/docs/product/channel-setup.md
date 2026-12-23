@@ -12,11 +12,11 @@ see [Channels](./channels.md). Every setup below was checked against the app as 
 | Channel | What you need | Available today |
 |---|---|---|
 | WhatsApp, with your own Cloud API details | A permanent access token and phone number ID from Meta | Yes |
-| WhatsApp, **Connect with Facebook** | A Facebook login that manages your business | Opens to all businesses once Meta approves our app (review submitted 2026-12-01). The button only appears once it is on. |
+| WhatsApp, **Connect with Facebook** | A Facebook login that manages your business | Yes (Meta approved our app in December 2026) |
 | Telegram | A bot token from @BotFather | Yes |
 | Email | A mailbox you can forward | Yes, when your Erghi server has email turned on |
 | Slack alerts | A Slack Incoming Webhook URL | Yes |
-| Facebook and Instagram | Page admin access and an Instagram professional account | Opens to all businesses once Meta approves our app |
+| Facebook and Instagram | Page admin access and an Instagram professional account | Not open to every business yet: it needs a separate Meta review of our app |
 
 ## WhatsApp
 
@@ -70,7 +70,7 @@ Slack is for alerts, not replies.
 ## Facebook and Instagram
 
 You need admin access to the Facebook Page, an Instagram professional account, and Instagram's
-message control set to allow connected tools. Until Meta approves our app for all businesses, the
+message control set to allow connected tools. Until Meta reviews our app for these channels, the
 connect option may be shown as unavailable. How comments are handled is in
 [Social inbox](./social-inbox.md).
 
