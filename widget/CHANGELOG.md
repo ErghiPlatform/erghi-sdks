@@ -1,4 +1,4 @@
-## 1.11.0 (unreleased)
+## 1.11.0 (2026-12-23)
 
 - New: the file button offers voice recordings (MP3, M4A, OGG, OPUS, AAC, WAV, FLAC, AMR), video (MP4, MOV, WebM), Word, Excel, PowerPoint and CSV files, next to the images, PDF and TXT it already had. HEIC, .doc and .xls stay out because the platform refuses them. The size limit is still the workspace plan's.
 - Fixed: a file the device gives no type to (a .docx on a computer without Office, for example) is uploaded under the type of its extension instead of being refused.
