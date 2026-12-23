@@ -31,8 +31,8 @@ number on WhatsApp, and you and your AI assistant answer from the Erghi inbox.
 
 The easy way is **Deploy → Channels → WhatsApp → Connect with Facebook**: you log in, pick your
 business, choose or create a WhatsApp Business Account and number, and enter the code Meta sends.
-This option opens to all businesses once Meta approves Erghi's app (review submitted
-2026-12-01). If you do not see the button yet, you can still connect with a permanent access token
+Meta approved Erghi's app for this in December 2026, so any business can use it.
+If you do not see the button, you can still connect with a permanent access token
 and phone number ID from your Meta Business dashboard; ask whoever manages your Meta account to
 send you those two values, then follow [Set up a channel](./channel-setup.md#with-your-own-cloud-api-details).
 
