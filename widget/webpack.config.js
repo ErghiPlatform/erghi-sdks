@@ -1,4 +1,5 @@
 const path = require('path');
+const TerserPlugin = require('terser-webpack-plugin');
 
 module.exports = {
   entry: './src/index.ts',
@@ -28,5 +29,7 @@ module.exports = {
   },
   optimization: {
     minimize: true,
+    // Escapes Arabic text and icons, so they are right on a host page that does not declare UTF-8.
+    minimizer: [new TerserPlugin({ terserOptions: { format: { ascii_only: true } } })],
   },
 };
