@@ -1,3 +1,8 @@
+## 1.11.1 (2026-12-25)
+
+- Fixed: a sent message shows in the chat, and the input clears, the moment the visitor presses Enter. The first message used to wait for the conversation to be created, and every message for `secureContextProvider`. The bubble is slightly faded until the server has it; if it cannot be sent it gets the Retry button.
+- Fixed: pressing Enter twice during that wait could send the message twice or start two conversations. Messages now go out one at a time, in order.
+
 ## 1.11.0 (2026-12-23)
 
 - New: the file button offers voice recordings (MP3, M4A, OGG, OPUS, AAC, WAV, FLAC, AMR), video (MP4, MOV, WebM), Word, Excel, PowerPoint and CSV files, next to the images, PDF and TXT it already had. HEIC, .doc and .xls stay out because the platform refuses them. The size limit is still the workspace plan's.
