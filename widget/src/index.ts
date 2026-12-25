@@ -188,6 +188,12 @@ export default class ErghiWidget {
   private static readonly MAX_DRAFTS = 3;
   private lastInactivityWarningAt = 0;
   private pendingFile: File | null = null;
+  /** Visitor messages go to the server one at a time, in the order they were sent. Their bubbles
+   * are on screen from the moment of sending. */
+  private sendQueue: Promise<void> = Promise.resolve();
+  private sendSeq = 0;
+  private starting: Promise<string | null> | null = null;
+  private restoring: Promise<boolean> | null = null;
   /** Sends that failed, by the id of their (still visible) bubble, so Retry can send them again. */
   private readonly failedSends = new Map<string, { content: string; file: File | null }>();
   /** System notices the server posted (queue position, connecting, connected) and when they came. */
@@ -980,7 +986,7 @@ export default class ErghiWidget {
 
   private showCampaign(campaign: PublicCampaign): void {
     // The visitor started chatting in the meantime, or the widget was removed.
-    if (this.conversationId || !this.host) return;
+    if (this.conversationId || !this.host || this.shadow?.querySelector('.msg.sending')) return;
     markCampaignSeen(this.config.widgetId, campaign.id);
     const tempId = `campaign-${campaign.id}`;
     this.activeCampaign = { id: campaign.id, tempId, content: campaign.message };
@@ -1144,15 +1150,25 @@ export default class ErghiWidget {
     });
   }
 
-  private async startConversation(): Promise<void> {
+  /** Restores or creates the conversation; concurrent callers share one attempt, so two quick first
+   * messages never create two. Resolves to the id of the error notice it showed, if any. */
+  private startConversation(): Promise<string | null> {
+    this.starting ??= this.createConversation().finally(() => { this.starting = null; });
+    return this.starting;
+  }
+
+  private async createConversation(): Promise<string | null> {
+    // Opening the panel may still be restoring the saved conversation: use that one.
+    if (this.restoring) await this.restoring;
+    if (this.conversationId) return null;
     // The last conversation ended, but an agent may have reopened it since: carry on in it rather
     // than leave the reopened one orphaned in the inbox.
-    if (this.hasEndedSession() && await this.tryRestoreSession()) return;
+    if (this.hasEndedSession() && await this.tryRestoreSession()) return null;
     if (this.isPreChatPending()) {
       // The visitor's text stays in the input; they send it once they answer or skip the form.
       this.updatePreChat();
       this.focusComposerOrPreChat();
-      return;
+      return null;
     }
     try {
       let res = await this.postConversation(this.identityToken);
@@ -1166,7 +1182,7 @@ export default class ErghiWidget {
         if (this.isPreChatPending()) {
           // Without a verified identity the visitor is anonymous after all: ask them first.
           this.updatePreChat();
-          return;
+          return null;
         }
         res = await this.postConversation(null);
       }
@@ -1175,7 +1191,7 @@ export default class ErghiWidget {
         this.preChatAnswered = false;
         this.updatePreChat();
         this.showPreChatErrors({ email: 'emailInvalid' });
-        return;
+        return null;
       }
       if (!res.ok) {
         const code = res.status === 403 ? await readErrorCode(res) : null;
@@ -1183,15 +1199,14 @@ export default class ErghiWidget {
           this.blockChat(code === 'widget_inactive'
             ? this.tr('widget.error.unavailable', 'Chat is unavailable right now. Please try again later.')
             : this.tr('widget.error.originNotAllowed', "Chat isn't available on this website."));
-          return;
+          return null;
         }
         if (res.status === 404) {
           this.blockChat(this.tr('widget.error.unavailable', 'Chat is unavailable right now. Please try again later.'));
-          return;
+          return null;
         }
         if (res.status === 429) {
-          this.addSystemMessage(this.tr('widget.error.rateLimited', "You're sending messages too fast. Please wait a moment and try again."));
-          return;
+          return this.addSystemMessage(this.tr('widget.error.rateLimited', "You're sending messages too fast. Please wait a moment and try again."));
         }
         throw new Error(`HTTP ${res.status}`);
       }
@@ -1211,9 +1226,10 @@ export default class ErghiWidget {
       void this.loadPublicBranding(data.workspaceId ?? data.WorkspaceId);
       void this.connectRealtime();
       this.startHeartbeat();
+      return null;
     } catch (err) {
       console.error('[Erghi] Failed to start conversation:', err);
-      this.addSystemMessage(this.tr('widget.error.connect', 'Unable to connect. Please try again.'));
+      return this.addSystemMessage(this.tr('widget.error.connect', 'Unable to connect. Please try again.'));
     }
   }
 
@@ -1260,19 +1276,66 @@ export default class ErghiWidget {
       return;
     }
 
-    if (!this.conversationId) {
+    if (this.isPreChatPending()) {
+      // The form comes first, unless a saved conversation can be carried on. Until then the text
+      // stays in the input.
+      if (this.starting) return;
       await this.startConversation();
-      if (!this.conversationId) return;
+      if (this.conversationId) await this.sendMessage(text, retryFile);
+      return;
     }
-    // Fresh host-app session values before the AI may call an integration with them.
-    await this.refreshSecureContext();
 
-    const tempId = `temp-${Date.now()}`;
+    // Show the message and free the input right away; creating the conversation, refreshing the
+    // host app's session values and the request itself all happen behind the visible bubble.
+    const tempId = `temp-${Date.now()}-${++this.sendSeq}`;
     this.appendMessageEl({ id: tempId, content: withAttachmentNote(content, file ? [file.name] : []), sender: 'visitor' });
+    this.shadow?.querySelector(`[data-id="${tempId}"]`)?.classList.add('sending');
     if (input && fromInput) input.value = '';
     // The file is on its way (or will be reported failed); either way the chip's job is done.
     if (fromInput && file) this.setPendingFile(null);
     if (!this.humanHandled) this.setTyping(true);
+
+    this.sendQueue = this.sendQueue
+      .then(() => this.deliverMessage(tempId, content, typed, file))
+      .catch(err => console.error('[Erghi] Send failed:', err));
+    await this.sendQueue;
+  }
+
+  /** Gives a message that could not go out yet back to the visitor: the pre-chat form has to be
+   * answered first, and they send it again after that. */
+  private returnToComposer(tempId: string, typed: string, file: File | null): void {
+    if (file && this.pendingFile) {
+      this.markSendFailed(tempId, typed, file, '');
+      return;
+    }
+    this.removeMessage(tempId);
+    const input = this.$('cf-input') as HTMLInputElement | null;
+    if (input && typed) input.value = [input.value.trim(), typed].filter(Boolean).join(' ');
+    if (file) this.setPendingFile(file);
+  }
+
+  /** Sends a message whose bubble is already on screen, starting the conversation if needed. */
+  private async deliverMessage(tempId: string, content: string, typed: string, file: File | null): Promise<void> {
+    if (!this.host) return; // removed from the page while the message was waiting
+    // History still loading would list this message a second time if it were sent now.
+    if (this.restoring) await this.restoring;
+    if (!this.conversationId) {
+      const noticeId = this.chatBlocked ? null : await this.startConversation();
+      if (!this.conversationId) {
+        this.setTyping(false);
+        if (this.chatBlocked) {
+          this.markSendFailed(tempId, '', null, '');
+        } else if (this.isPreChatPending()) {
+          this.returnToComposer(tempId, typed, file);
+        } else {
+          if (noticeId) this.failureNotices.set(tempId, noticeId);
+          this.markSendFailed(tempId, typed, file, '');
+        }
+        return;
+      }
+    }
+    // Fresh host-app session values before the AI may call an integration with them.
+    await this.refreshSecureContext();
 
     try {
       let attachments: Array<{ id: string; filename: string; contentType: string; size: number; url: string }> | undefined;
@@ -1635,7 +1698,10 @@ export default class ErghiWidget {
     this.knownMessageIds.delete(tempId);
     this.knownMessageIds.add(serverId);
     const el = this.shadow?.querySelector(`[data-id="${tempId}"]`);
-    if (el) el.setAttribute('data-id', serverId);
+    if (el) {
+      el.setAttribute('data-id', serverId);
+      el.classList.remove('sending');
+    }
     const msg = this.messages.find(m => m.id === tempId);
     if (msg) msg.id = serverId;
   }
@@ -1999,6 +2065,7 @@ export default class ErghiWidget {
     const el = this.shadow?.querySelector(`[data-id="${tempId}"]`);
     if (message) this.failureNotices.set(tempId, this.addSystemMessage(message));
     if (!el) return;
+    el.classList.remove('sending');
     el.classList.add('failed');
     if (!typed && !file) return; // nothing left worth sending again
     this.failedSends.set(tempId, { content: typed, file });
@@ -2346,7 +2413,12 @@ export default class ErghiWidget {
     this.updatePreChat();
   }
 
-  private async tryRestoreSession(): Promise<boolean> {
+  private tryRestoreSession(): Promise<boolean> {
+    this.restoring ??= this.restoreSession().finally(() => { this.restoring = null; });
+    return this.restoring;
+  }
+
+  private async restoreSession(): Promise<boolean> {
     let raw: string | null = null;
     try {
       raw = localStorage.getItem(this.sessionKey());
@@ -2395,7 +2467,8 @@ export default class ErghiWidget {
       if (status === 'queued' || status === 'assigned') this.humanHandled = true;
       void this.loadPublicBranding(conv.workspaceId ?? conv.WorkspaceId);
       await this.loadMessageHistory();
-      await this.connectRealtime();
+      // Not awaited: a message waiting for the restore should not wait for the socket too.
+      void this.connectRealtime();
       if (this.isOpen) this.startHeartbeat();
       return true;
     } catch {
@@ -2406,9 +2479,13 @@ export default class ErghiWidget {
   private async loadMessageHistory(): Promise<void> {
     if (!this.conversationId) return;
     const box = this.$('cf-messages');
-    if (box) box.innerHTML = '';
-    this.messages = [];
-    this.knownMessageIds.clear();
+    // Messages the visitor sent that are not on the server yet stay on screen, after the history.
+    const unsent = (): Element[] => Array.from(box?.querySelectorAll('.msg.sending, .msg.failed') ?? []);
+    const kept = unsent();
+    const keptIds = new Set(kept.map(el => el.getAttribute('data-id')));
+    box?.replaceChildren(...kept);
+    this.messages = this.messages.filter(m => keptIds.has(m.id));
+    this.knownMessageIds = new Set(this.messages.map(m => m.id));
 
     try {
       const res = await fetch(
@@ -2436,10 +2513,15 @@ export default class ErghiWidget {
         this.appendMessageEl({ id, content, sender, source, actions, products, senderName });
       }
       if (sorted.length === 0) this.addSystemMessage(this.greetingText());
-      this.scrollMessages(true);
     } catch {
       this.addSystemMessage(this.greetingText());
     }
+    const waiting = unsent();
+    if (waiting.length > 0) {
+      box?.append(...waiting);
+      this.retireActions();
+    }
+    this.scrollMessages(true);
   }
 
   private senderLabel(sender: string, senderName?: string): string {

@@ -601,6 +601,7 @@ export function buildStyles(look: WidgetLook): string {
       opacity: .8;
     }
     .msg-voice-badge svg { width: 12px; height: 12px; fill: currentColor; }
+    .msg.sending .msg-text { opacity: .7; }
     .msg.pending .msg-text { opacity: .7; font-style: italic; }
     .msg-speak {
       display: none;

@@ -1917,4 +1917,120 @@ describe('ErghiWidget', () => {
       expect(sysText()).toContain('too long');
     });
   });
+
+  describe('a sent message shows at once', () => {
+    type Reply = { ok: boolean; status?: number; json: () => Promise<unknown> };
+    const ok = (body: unknown): Reply => ({ ok: true, status: 200, json: async () => body });
+    const root = () => getShadowRoot()!;
+    const input = () => root().getElementById('cf-input') as HTMLInputElement;
+    const enter = (text: string) => {
+      input().value = text;
+      input().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    };
+    const bubbles = () => Array.from(root().querySelectorAll('.msg.visitor .msg-text')).map(e => e.textContent);
+    const settle = async () => { for (let i = 0; i < 5; i++) await flushPromises(); };
+    const isCreate = (c: unknown[]) => String(c[0]).endsWith('/api/conversations');
+    const isSend = (c: unknown[]) => String(c[0]).endsWith('/messages') && (c[1] as RequestInit)?.method === 'POST';
+    const calls = (f: (c: unknown[]) => boolean) => (global.fetch as jest.Mock).mock.calls.filter(f);
+    let answerCreate: (r: Reply) => void;
+
+    beforeEach(async () => {
+      const created = new Promise<Reply>(resolve => { answerCreate = resolve; });
+      let n = 0;
+      (global.fetch as jest.Mock).mockImplementation(async (...c: unknown[]) => {
+        if (isCreate(c)) return created;
+        if (isSend(c)) return ok({ id: `srv-${++n}` });
+        return ok({ active: true, data: [] });
+      });
+      widget.open();
+      await settle();
+    });
+
+    it('shows the first message and clears the input before the conversation exists', async () => {
+      enter('hello');
+      expect(bubbles()).toEqual(['hello']);
+      expect(input().value).toBe('');
+      expect(root().querySelector('.msg.visitor')?.classList.contains('sending')).toBe(true);
+
+      answerCreate(ok({ id: 'c1', visitorToken: 't' }));
+      await settle();
+      expect(root().querySelector('.msg.sending')).toBeNull();
+      expect(root().querySelector('.msg.visitor')?.getAttribute('data-id')).toBe('srv-1');
+    });
+
+    it('quick messages share one conversation and arrive in order; a double Enter sends once', async () => {
+      enter('one');
+      input().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      enter('two');
+      expect(bubbles()).toEqual(['one', 'two']);
+
+      answerCreate(ok({ id: 'c1', visitorToken: 't' }));
+      await settle();
+      expect(calls(isCreate)).toHaveLength(1);
+      expect(calls(isSend).map(c => JSON.parse(String(c[1].body)).content)).toEqual(['one', 'two']);
+      expect(bubbles()).toEqual(['one', 'two']);
+    });
+
+    it('does not wait for the host app session values', async () => {
+      answerCreate(ok({ id: 'c1', visitorToken: 't' }));
+      enter('one');
+      await settle();
+      (widget as any).secureContextProvider = () => new Promise(() => undefined);
+      enter('two');
+      expect(bubbles()).toEqual(['one', 'two']);
+    });
+
+    it('offers Retry when the conversation cannot be created, and Retry clears the notice', async () => {
+      jest.spyOn(console, 'error').mockImplementation(() => undefined);
+      enter('hello');
+      answerCreate({ ok: false, status: 500, json: async () => ({}) });
+      await settle();
+      const failed = root().querySelector('.msg.visitor.failed')!;
+      expect(failed.classList.contains('sending')).toBe(false);
+      expect(root().textContent).toContain('Unable to connect');
+
+      (global.fetch as jest.Mock).mockImplementation(async (...c: unknown[]) =>
+        ok(isCreate(c) ? { id: 'c1', visitorToken: 't' } : { id: 'srv-9', active: true, data: [] }));
+      (failed.querySelector('.msg-retry-btn') as HTMLButtonElement).click();
+      await settle();
+      expect(bubbles()).toEqual(['hello']);
+      expect(root().querySelector('.msg.failed')).toBeNull();
+      expect(root().textContent).not.toContain('Unable to connect');
+    });
+
+    it('gives the text back when the pre-chat form turns out to be needed first', async () => {
+      jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+      const w = widget as any;
+      w.preChat = { ...w.preChat, enabled: true, emailRequired: true };
+      w.identityToken = 'expired';
+      enter('hello');
+      expect(bubbles()).toEqual(['hello']);
+      answerCreate({ ok: false, status: 401, json: async () => ({}) });
+      await settle();
+      expect(bubbles()).toEqual([]);
+      expect(input().value).toBe('hello');
+    });
+
+    it('keeps the message, after the history, when a saved conversation is still being restored', async () => {
+      localStorage.setItem('erghi:session:test-widget-uuid', JSON.stringify({ conversationId: 'old', visitorToken: 't' }));
+      let answerHistory!: (r: Reply) => void;
+      const history = new Promise<Reply>(resolve => { answerHistory = resolve; });
+      (global.fetch as jest.Mock).mockImplementation(async (...c: unknown[]) => {
+        if (String(c[0]).includes('/messages?limit')) return history;
+        if (isSend(c)) return ok({ id: 'srv-1' });
+        return ok({ status: 'active', active: true, data: [] });
+      });
+      widget.open();
+      await settle();
+      enter('new question');
+      await settle();
+      expect(calls(isSend)).toHaveLength(0);
+
+      answerHistory(ok([{ id: 'h1', sender: 'visitor', content: 'old question', createdAt: '2026-01-01T00:00:00Z' }]));
+      await settle();
+      expect(bubbles()).toEqual(['old question', 'new question']);
+      expect(calls(isCreate)).toHaveLength(0);
+      expect(String(calls(isSend)[0][0])).toContain('/old/messages');
+    });
+  });
 });
